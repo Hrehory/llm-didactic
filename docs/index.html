@@ -189,7 +189,7 @@ scripts/laptop.sh status</code></pre>
     </div>
     <div class="card">
       <h3>Server (8 GPUs)</h3>
-      <p>The prerequisites are an NVIDIA driver 570+, two DNS names and a certificate (<a href="admin.md#requirements">admin.md</a>).</p>
+      <p>The prerequisites are an NVIDIA driver 570+, two DNS names and a certificate (<a href="https://github.com/Hrehory/llm-didactic/blob/master/docs/admin.md#requirements">admin.md</a>).</p>
 <pre><code>cp .env.example .env
 scripts/download-models.sh
 scripts/first-start.sh
@@ -198,15 +198,15 @@ scripts/llmctl status</code></pre>
         <li>Fill in the hosts, TLS and <code>HF_TOKEN</code> in <code>.env</code>.</li>
         <li><code>download-models.sh</code> fetches about 300 GB of weights.</li>
         <li><code>first-start.sh</code> generates the secrets and keys, and starts everything.</li>
-        <li>Then run the <a href="admin.md#acceptance-test-on-the-server">acceptance test</a>.</li>
+        <li>Then run the <a href="https://github.com/Hrehory/llm-didactic/blob/master/docs/admin.md#acceptance-test-on-the-server">acceptance test</a>.</li>
       </ol>
     </div>
     <div class="card">
       <h3>Who reads what</h3>
       <ul>
-        <li><b>Administrator:</b> <a href="admin.md">admin.md</a>. Installation, semesters, slots, SSO, backups.</li>
-        <li><b>Teacher:</b> <a href="teacher.md">teacher.md</a>. The portal at <code>https://&lt;API_HOST&gt;/portal/</code>, keys, model requests.</li>
-        <li><b>Student:</b> <a href="student.md">student.md</a> and the <a href="../examples/">examples</a>. Chat, API, limits.</li>
+        <li><b>Administrator:</b> <a href="https://github.com/Hrehory/llm-didactic/blob/master/docs/admin.md">admin.md</a>. Installation, semesters, slots, SSO, backups.</li>
+        <li><b>Teacher:</b> <a href="https://github.com/Hrehory/llm-didactic/blob/master/docs/teacher.md">teacher.md</a>. The portal at <code>https://&lt;API_HOST&gt;/portal/</code>, keys, model requests.</li>
+        <li><b>Student:</b> <a href="https://github.com/Hrehory/llm-didactic/blob/master/docs/student.md">student.md</a> and the <a href="https://github.com/Hrehory/llm-didactic/tree/master/examples">examples</a>. Chat, API, limits.</li>
         <li><b>Developer:</b> <a href="#llmops">our code</a> (all permission logic is in <code>llmops/service.py</code>) and <a href="#dev">tests</a>.</li>
       </ul>
     </div>
@@ -244,7 +244,7 @@ scripts/llmctl status</code></pre>
 <section class="band" id="scenarios">
 <div>
   <h2>Usage scenarios</h2>
-  <p>The commands are for the laptop. On the server, use <code>scripts/llmctl</code> instead of <code>scripts/laptop.sh llmctl</code>, and your host names instead of <code>localhost</code>. The <a href="../README.md#usage-scenarios">README</a> has the full walkthroughs.</p>
+  <p>The commands are for the laptop. On the server, use <code>scripts/llmctl</code> instead of <code>scripts/laptop.sh llmctl</code>, and your host names instead of <code>localhost</code>. The <a href="https://github.com/Hrehory/llm-didactic#usage-scenarios">README</a> has the full walkthroughs.</p>
 
   <details open>
     <summary>1. Teacher issues a key to a student</summary>
@@ -265,7 +265,7 @@ scripts/llmctl status</code></pre>
 export LLM_API_BASE=http://localhost:4000/v1
 python examples/01_quickstart.py
 curl -s ${LLM_API_BASE%/v1}/key/info -H "Authorization: Bearer $LLM_API_KEY"   # own limits and usage</code></pre>
-    <p>Any OpenAI-compatible client works: the <code>openai</code> package with <code>max_retries=8</code>, LangChain, LlamaIndex. See <a href="../examples/">examples/</a>: quick start, batching within limits, RAG, an agent with tools.</p>
+    <p>Any OpenAI-compatible client works: the <code>openai</code> package with <code>max_retries=8</code>, LangChain, LlamaIndex. See <a href="https://github.com/Hrehory/llm-didactic/tree/master/examples">examples/</a>: quick start, batching within limits, RAG, an agent with tools.</p>
   </details>
 
   <details>
@@ -301,7 +301,7 @@ scripts/llmctl requests set 2 deployed --note "available as slot-b"</code></pre>
 scripts/llmctl teacher key jan.kowalski@university.example --semester 2026Z     # API key + portal key
 scripts/llmctl course add-teacher DNN-2026Z anna.nowak@university.example</code></pre>
     <p>A teacher sees in the portal only the courses that list their e-mail. The portal key cannot call any model, and the API key cannot open the portal.</p>
-    <p>On the server, run <code>scripts/openwebui-models.py</code> once to share the chat models with all users (<a href="admin.md#first-start">admin.md</a>).</p>
+    <p>On the server, run <code>scripts/openwebui-models.py</code> once to share the chat models with all users (<a href="https://github.com/Hrehory/llm-didactic/blob/master/docs/admin.md#first-start">admin.md</a>).</p>
   </details>
 
   <details>
@@ -649,7 +649,7 @@ python tools/loadtest.py --base http://127.0.0.1:4000/v1 --keys keys.csv --chat-
 
 </main>
 
-<footer class="band"><div>Repository <code>llm-didactic</code>, licensed under <a href="../LICENSE">Apache 2.0</a>. Details: <a href="../README.md">README</a>, <a href="admin.md">admin.md</a>, <a href="teacher.md">teacher.md</a>, <a href="student.md">student.md</a>, <a href="../examples/">examples</a>.</div></footer>
+<footer class="band"><div>Repository <code>llm-didactic</code>, licensed under <a href="https://github.com/Hrehory/llm-didactic/blob/master/LICENSE">Apache 2.0</a>. Details: <a href="https://github.com/Hrehory/llm-didactic#readme">README</a>, <a href="https://github.com/Hrehory/llm-didactic/blob/master/docs/admin.md">admin.md</a>, <a href="https://github.com/Hrehory/llm-didactic/blob/master/docs/teacher.md">teacher.md</a>, <a href="https://github.com/Hrehory/llm-didactic/blob/master/docs/student.md">student.md</a>, <a href="https://github.com/Hrehory/llm-didactic/tree/master/examples">examples</a>.</div></footer>
 
 <script>
 {

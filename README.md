@@ -453,7 +453,7 @@ A chat request takes the same path with the Open WebUI service key, the `chat/*`
 
 On top of that, a combined per-course RPM/TPM ceiling stops one lab group from blocking the others.
 
-A more detailed HTML version of this documentation, with the same diagrams, is in [docs/index.html](docs/index.html).
+A more detailed HTML version of this documentation, with the same diagrams, is published at [https://hrehory.github.io/llm-didactic/](https://hrehory.github.io/llm-didactic/) (source: [docs/index.html](docs/index.html)).
 
 ## Models and GPU layout
 
@@ -570,7 +570,7 @@ The laptop and dev stacks use the same local ports, so run only one of them at a
 - [docs/admin.md](docs/admin.md): administrator guide. Installation, semesters, slots, SSO, monitoring, acceptance test, backups.
 - [docs/teacher.md](docs/teacher.md): teacher guide. Portal, keys, model requests, preparing a lab.
 - [docs/student.md](docs/student.md): student guide. Chat, API, models, limits, rules.
-- [docs/index.html](docs/index.html): HTML documentation with the architecture diagrams. Open it in a browser.
+- [HTML documentation](https://hrehory.github.io/llm-didactic/) with the architecture diagrams (source: [docs/index.html](docs/index.html)).
 - [examples/](examples/): code examples for students.
 
 ## License
