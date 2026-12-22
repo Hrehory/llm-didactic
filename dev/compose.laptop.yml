@@ -1,0 +1,121 @@
+# Laptop version: the whole stack on a single 8 GB card (e.g. an RTX 3070 Laptop GPU).
+#   scripts/laptop.sh up | status | down
+#
+# Instead of 9 backends, 3 small vLLM processes run. One small LLM serves all chat
+# aliases (qwen-coder, qwen-large, bielik, slot-a…) through network aliases and several
+# --served-model-name values. LiteLLM configuration, policy, portal and Open WebUI are the
+# same as on the server; only the models change.
+#
+# Separate project name: its own containers and volumes, no clash with the dev stack or production.
+# Server-only services (9 vLLM processes, Caddy) are in the "server" profile, so `up` without
+# a service list will not start them.
+name: llm-didactic-laptop
+
+x-local-vllm: &local-vllm
+  image: ${VLLM_IMAGE}
+  restart: unless-stopped
+  ipc: host
+  volumes: [hf-cache:/root/.cache/huggingface]
+  deploy:
+    resources:
+      reservations:
+        devices: [{ driver: nvidia, count: all, capabilities: [gpu] }]
+  healthcheck:
+    test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=5)"]
+    interval: 15s
+    timeout: 10s
+    retries: 5
+    start_period: 30m
+    start_interval: 10s
+
+x-local-env: &local-env
+  VLLM_API_KEY: ${VLLM_API_KEY}
+  HF_TOKEN: ${HF_TOKEN:-}
+
+services:
+  vllm-coder: { profiles: [server] }
+  vllm-coder-2: { profiles: [server] }
+  vllm-instruct: { profiles: [server] }
+  vllm-large: { profiles: [server] }
+  vllm-bielik: { profiles: [server] }
+  vllm-embed: { profiles: [server] }
+  vllm-rerank: { profiles: [server] }
+  vllm-slot-a: { profiles: [server] }
+  vllm-slot-b: { profiles: [server] }
+  caddy: { profiles: [server] }
+
+  local-llm:
+    <<: *local-vllm
+    environment: *local-env
+    command:
+      - --model=${LAPTOP_LLM:-Qwen/Qwen2.5-3B-Instruct-AWQ}
+      - --served-model-name
+      - qwen-coder
+      - qwen-instruct
+      - qwen-large
+      - bielik
+      - slot-a
+      - slot-b
+      - --host=0.0.0.0
+      - --port=8000
+      - --max-model-len=${LAPTOP_LLM_MAX_LEN:-8192}
+      - --gpu-memory-utilization=${LAPTOP_LLM_UTIL:-0.50}
+      - --max-num-seqs=32
+      - --scheduling-policy=priority
+      - --enable-auto-tool-choice
+      - --tool-call-parser=hermes
+    networks:
+      backend:
+        aliases: [vllm-coder, vllm-coder-2, vllm-instruct, vllm-large, vllm-bielik, vllm-slot-a, vllm-slot-b]
+
+  local-embed:
+    <<: *local-vllm
+    environment: *local-env
+    depends_on: { local-llm: { condition: service_healthy } }
+    command:
+      - --model=${LAPTOP_EMBED:-BAAI/bge-m3}
+      - --served-model-name=bge-m3
+      - --host=0.0.0.0
+      - --port=8000
+      - --max-model-len=2048
+      - --gpu-memory-utilization=${LAPTOP_EMBED_UTIL:-0.18}
+      - --enforce-eager
+    networks:
+      backend:
+        aliases: [vllm-embed]
+
+  local-rerank:
+    <<: *local-vllm
+    environment: *local-env
+    depends_on: { local-embed: { condition: service_healthy } }
+    command:
+      - --model=${LAPTOP_RERANK:-BAAI/bge-reranker-v2-m3}
+      - --served-model-name=bge-reranker
+      - --host=0.0.0.0
+      - --port=8000
+      - --max-model-len=2048
+      - --gpu-memory-utilization=${LAPTOP_RERANK_UTIL:-0.18}
+      - --enforce-eager
+    networks:
+      backend:
+        aliases: [vllm-rerank]
+
+  portal:
+    ports: ["127.0.0.1:18080:8080"]
+    environment: { PORTAL_ROOT_PATH: "" }   # no Caddy: the portal is served at the root path
+
+  open-webui:
+    ports: ["127.0.0.1:3000:8080"]
+    environment:
+      WEBUI_URL: http://localhost:3000
+      SYSTEM_MODEL_EXTERNAL: chat/qwen-coder
+      RAG_FULL_CONTEXT: "true"             # a small document in full instead of selected chunks
+      # The 3B model loses file context appended to the user message after an earlier exchange;
+      # in the system message it copes well. The large server models do not need this.
+      RETRIEVAL_SYSTEM_CONTEXT: "true"
+      # "Follow-up questions" from the 3B model are sometimes garbled (mixed languages).
+      ENABLE_FOLLOW_UP_GENERATION: "false"
+    networks: [frontend]
+
+volumes:
+  hf-cache: {}

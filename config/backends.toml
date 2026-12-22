@@ -1,0 +1,56 @@
+# vLLM backends – used by `llmctl status` and the /portal/models page.
+# Must match the services in docker-compose.yml and the entries in config/litellm/config.yaml.
+
+[[backend]]
+name = "vllm-coder"
+url = "http://vllm-coder:8000"
+gpus = "0"
+aliases = ["qwen-coder", "chat/qwen-coder"]
+
+[[backend]]
+name = "vllm-coder-2"
+url = "http://vllm-coder-2:8000"
+gpus = "5"
+aliases = ["qwen-coder", "chat/qwen-coder"]
+
+[[backend]]
+name = "vllm-instruct"
+url = "http://vllm-instruct:8000"
+gpus = "1"
+aliases = ["qwen-instruct", "chat/qwen-instruct"]
+
+[[backend]]
+name = "vllm-large"
+url = "http://vllm-large:8000"
+gpus = "2,3"
+aliases = ["qwen-large", "chat/qwen-large"]
+
+[[backend]]
+name = "vllm-bielik"
+url = "http://vllm-bielik:8000"
+gpus = "4"
+aliases = ["bielik", "chat/bielik"]
+
+[[backend]]
+name = "vllm-embed"
+url = "http://vllm-embed:8000"
+gpus = "4"
+aliases = ["bge-m3"]
+
+[[backend]]
+name = "vllm-rerank"
+url = "http://vllm-rerank:8000"
+gpus = "4"
+aliases = ["bge-reranker"]
+
+[[backend]]
+name = "vllm-slot-a"
+url = "http://vllm-slot-a:8000"
+gpus = "6"
+aliases = ["slot-a", "chat/slot-a"]
+
+[[backend]]
+name = "vllm-slot-b"
+url = "http://vllm-slot-b:8000"
+gpus = "7"
+aliases = ["slot-b", "chat/slot-b"]

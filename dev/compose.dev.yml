@@ -1,0 +1,31 @@
+# GPU-less development stack: gateway, database, portal + a vLLM mock under every backend name.
+#   docker compose --env-file dev/.env.dev -f docker-compose.yml -f dev/compose.dev.yml \
+#       up -d --build postgres redis litellm portal mock-vllm
+name: llm-didactic-dev   # separate containers and volumes – no clash with the laptop version or production
+
+services:
+  vllm-coder: { profiles: [server] }
+  vllm-coder-2: { profiles: [server] }
+  vllm-instruct: { profiles: [server] }
+  vllm-large: { profiles: [server] }
+  vllm-bielik: { profiles: [server] }
+  vllm-embed: { profiles: [server] }
+  vllm-rerank: { profiles: [server] }
+  vllm-slot-a: { profiles: [server] }
+  vllm-slot-b: { profiles: [server] }
+  mock-vllm:
+    build: { context: ./dev, dockerfile: Dockerfile.mock }
+    environment:
+      VLLM_API_KEY: ${VLLM_API_KEY}
+    networks:
+      backend:
+        aliases: [vllm-coder, vllm-coder-2, vllm-instruct, vllm-large, vllm-bielik,
+                  vllm-embed, vllm-rerank, vllm-slot-a, vllm-slot-b]
+  litellm:
+    depends_on: [mock-vllm]
+  portal:
+    ports: ["127.0.0.1:18080:8080"]
+    environment: { PORTAL_ROOT_PATH: "" }   # no Caddy: the portal is served at the root path
+  caddy:
+    ports: !reset []
+    depends_on: !reset []

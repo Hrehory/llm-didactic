@@ -1,0 +1,327 @@
+# Teaching LLM cluster: 8× RTX PRO 6000 (96 GB) – vLLM + LiteLLM + Open WebUI.
+#
+# GPU layout (default, configurable in .env):
+#   GPU 0      qwen-coder     Qwen3-Coder-30B-A3B   (interactive work, scripts, agents)
+#   GPU 1      qwen-instruct  Qwen3-32B
+#   GPU 2+3    qwen-large     Qwen2.5-72B (TP=2, FP8 weights → plenty of room for the KV cache)
+#   GPU 4      bielik + bge-m3 (embeddings) + bge-reranker   (shared card)
+#   GPU 5      qwen-coder     replica for lab peaks (LiteLLM balances the traffic)
+#   GPU 6      slot-a         model requested by a teacher
+#   GPU 7      slot-b         model requested by a teacher
+#
+# Only Caddy is exposed (80/443); LiteLLM is also bound to 127.0.0.1:4000.
+#
+# The cards are connected over PCIe (no NVLink), so models that fit on one card
+# stay on one card, and tensor parallelism is used only where it is needed.
+
+name: llm-didactic
+
+x-vllm: &vllm
+  image: ${VLLM_IMAGE:-vllm/vllm-openai:v0.11.0}
+  restart: unless-stopped
+  ipc: host
+  networks: [backend]
+  volumes:
+    - ${HF_CACHE_DIR:-./data/hf-cache}:/root/.cache/huggingface
+  deploy:
+    resources:
+      reservations:
+        devices: [{ driver: nvidia, count: all, capabilities: [gpu] }]
+  healthcheck:
+    test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=5)"]
+    interval: 30s
+    timeout: 10s
+    retries: 5
+    start_period: 60m          # the first start may download ~150 GB of weights
+    start_interval: 15s
+
+x-vllm-env: &vllm-env
+  HF_TOKEN: ${HF_TOKEN:-}
+  HF_HUB_OFFLINE: ${HF_HUB_OFFLINE:-0}
+  VLLM_API_KEY: ${VLLM_API_KEY:?set VLLM_API_KEY in .env}
+  CUDA_DEVICE_ORDER: PCI_BUS_ID   # GPU numbering matches nvidia-smi
+
+services:
+  # ======================================================================
+  #  Inference engines (vLLM) – reachable only on the internal network
+  # ======================================================================
+  vllm-coder:
+    <<: *vllm
+    environment: { <<: *vllm-env, CUDA_VISIBLE_DEVICES: "${GPU_CODER:-0}" }
+    command:
+      - --model=${CODER_MODEL:-Qwen/Qwen3-Coder-30B-A3B-Instruct}
+      - --served-model-name=qwen-coder
+      - --host=0.0.0.0
+      - --port=8000
+      - --max-model-len=${CODER_MAX_LEN:-65536}
+      - --gpu-memory-utilization=0.90
+      - --max-num-seqs=128
+      - --scheduling-policy=priority
+      - --enable-auto-tool-choice
+      - --tool-call-parser=${CODER_TOOL_PARSER:-qwen3_coder}
+
+  vllm-coder-2:
+    <<: *vllm
+    environment: { <<: *vllm-env, CUDA_VISIBLE_DEVICES: "${GPU_CODER_2:-5}" }
+    command:
+      - --model=${CODER_MODEL:-Qwen/Qwen3-Coder-30B-A3B-Instruct}
+      - --served-model-name=qwen-coder
+      - --host=0.0.0.0
+      - --port=8000
+      - --max-model-len=${CODER_MAX_LEN:-65536}
+      - --gpu-memory-utilization=0.90
+      - --max-num-seqs=128
+      - --scheduling-policy=priority
+      - --enable-auto-tool-choice
+      - --tool-call-parser=${CODER_TOOL_PARSER:-qwen3_coder}
+
+  vllm-instruct:
+    <<: *vllm
+    environment: { <<: *vllm-env, CUDA_VISIBLE_DEVICES: "${GPU_INSTRUCT:-1}" }
+    command:
+      - --model=${INSTRUCT_MODEL:-Qwen/Qwen3-32B}
+      - --served-model-name=qwen-instruct
+      - --host=0.0.0.0
+      - --port=8000
+      - --max-model-len=${INSTRUCT_MAX_LEN:-32768}
+      - --gpu-memory-utilization=0.92
+      - --max-num-seqs=64
+      - --scheduling-policy=priority
+      - --enable-auto-tool-choice
+      - --tool-call-parser=hermes
+      - --reasoning-parser=${INSTRUCT_REASONING_PARSER:-qwen3}
+
+  vllm-large:
+    <<: *vllm
+    environment: { <<: *vllm-env, CUDA_VISIBLE_DEVICES: "${GPU_LARGE:-2,3}" }
+    command:
+      - --model=${LARGE_MODEL:-Qwen/Qwen2.5-72B-Instruct}
+      - --served-model-name=qwen-large
+      - --host=0.0.0.0
+      - --port=8000
+      - --tensor-parallel-size=2
+      # dynamic FP8 quantization (Blackwell): ~73 GB of weights instead of ~145 GB → ~100 GB for the KV cache
+      - --quantization=${LARGE_QUANTIZATION:-fp8}
+      - --max-model-len=${LARGE_MAX_LEN:-32768}
+      - --gpu-memory-utilization=0.92
+      - --max-num-seqs=64
+      - --scheduling-policy=priority
+      - --enable-auto-tool-choice
+      - --tool-call-parser=hermes
+
+  # GPU 4 is shared by three processes – they start one after another (depends_on),
+  # because vLLM measures free memory at startup. Sum of gpu-memory-utilization ≤ 0.9.
+  vllm-bielik:
+    <<: *vllm
+    environment: { <<: *vllm-env, CUDA_VISIBLE_DEVICES: "${GPU_SHARED:-4}" }
+    command:
+      - --model=${BIELIK_MODEL:-speakleash/Bielik-11B-v2.3-Instruct}
+      - --served-model-name=bielik
+      - --host=0.0.0.0
+      - --port=8000
+      - --max-model-len=${BIELIK_MAX_LEN:-16384}
+      - --gpu-memory-utilization=0.55
+      - --max-num-seqs=64
+      - --scheduling-policy=priority
+
+  vllm-embed:
+    <<: *vllm
+    environment: { <<: *vllm-env, CUDA_VISIBLE_DEVICES: "${GPU_SHARED:-4}" }
+    depends_on: { vllm-bielik: { condition: service_healthy } }
+    command:
+      - --model=${EMBED_MODEL:-BAAI/bge-m3}
+      - --served-model-name=bge-m3
+      - --host=0.0.0.0
+      - --port=8000
+      - --max-model-len=8192
+      - --gpu-memory-utilization=0.12
+
+  vllm-rerank:
+    <<: *vllm
+    environment: { <<: *vllm-env, CUDA_VISIBLE_DEVICES: "${GPU_SHARED:-4}" }
+    depends_on: { vllm-embed: { condition: service_healthy } }
+    command:
+      - --model=${RERANK_MODEL:-BAAI/bge-reranker-v2-m3}
+      - --served-model-name=bge-reranker
+      - --host=0.0.0.0
+      - --port=8000
+      - --max-model-len=8192
+      - --gpu-memory-utilization=0.12
+
+  # On-demand slots: model, GPU and extra flags come from .env (scripts/slot.sh rewrites them).
+  # A model that needs 2 cards: SLOT_A_GPUS=6,7, SLOT_A_TP=2 and slot B switched off.
+  vllm-slot-a:
+    <<: *vllm
+    environment: { <<: *vllm-env, CUDA_VISIBLE_DEVICES: "${SLOT_A_GPUS:-6}" }
+    command: >-
+      --model=${SLOT_A_MODEL:-openai/gpt-oss-20b} --served-model-name=slot-a
+      --host=0.0.0.0 --port=8000 --tensor-parallel-size=${SLOT_A_TP:-1}
+      --gpu-memory-utilization=0.90 --scheduling-policy=priority
+      ${SLOT_A_ARGS:---max-model-len=32768}
+
+  vllm-slot-b:
+    <<: *vllm
+    scale: ${SLOT_B_SCALE:-1}   # 0 = slot off (e.g. when slot A takes GPU 6+7)
+    environment: { <<: *vllm-env, CUDA_VISIBLE_DEVICES: "${SLOT_B_GPUS:-7}" }
+    command: >-
+      --model=${SLOT_B_MODEL:-Qwen/Qwen2.5-VL-32B-Instruct} --served-model-name=slot-b
+      --host=0.0.0.0 --port=8000 --tensor-parallel-size=${SLOT_B_TP:-1}
+      --gpu-memory-utilization=0.90 --scheduling-policy=priority
+      ${SLOT_B_ARGS:---max-model-len=32768}
+
+  # ======================================================================
+  #  API gateway, key database, limits
+  # ======================================================================
+  litellm:
+    image: ${LITELLM_IMAGE:-ghcr.io/berriai/litellm-database:main-stable}
+    restart: unless-stopped
+    command: ["--config", "/app/config.yaml", "--port", "4000", "--num_workers", "${LITELLM_WORKERS:-4}"]
+    volumes:
+      - ./config/litellm/config.yaml:/app/config.yaml:ro
+      - ./config/litellm/guard.py:/app/guard.py:ro
+      - ./config/litellm/guard_rules.py:/app/guard_rules.py:ro
+    environment:
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?set LITELLM_MASTER_KEY in .env}
+      LITELLM_SALT_KEY: ${LITELLM_SALT_KEY:?set LITELLM_SALT_KEY in .env}
+      DATABASE_URL: postgresql://litellm:${POSTGRES_PASSWORD}@postgres:5432/litellm
+      VLLM_API_KEY: ${VLLM_API_KEY}
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      STORE_MODEL_IN_DB: "False"
+      LITELLM_LOG: ${LITELLM_LOG:-INFO}
+      LITELLM_DONT_SHOW_FEEDBACK_BOX: "True"
+      GUARD_MAX_TOKENS: ${GUARD_MAX_TOKENS:-16384}   # upper bound for max_tokens in one request
+      CHAT_USER_RPM: ${CHAT_USER_RPM:-30}            # chat requests per minute per person
+    ports:
+      - "127.0.0.1:4000:4000"   # admin UI / API from localhost only (e.g. through an SSH tunnel)
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:4000/health/liveliness', timeout=5)"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 60s
+    networks: [frontend, backend]
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: litellm
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: litellm
+    volumes: [postgres-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U litellm -d litellm"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks: [backend]
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [backend]
+
+  # Teacher portal + the administrator's tool (llmctl)
+  portal:
+    build: .
+    image: llm-didactic/portal:local
+    restart: unless-stopped
+    environment:
+      LITELLM_URL: http://litellm:4000
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY}
+      VLLM_API_KEY: ${VLLM_API_KEY}
+      POLICY_PATH: /config/policy.toml
+      BACKENDS_PATH: /config/backends.toml
+      REQUESTS_DB: /data/model_requests.sqlite
+      PORTAL_ROOT_PATH: ${PORTAL_ROOT_PATH:-/portal}   # Caddy serves the portal under /portal/
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/healthz', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    volumes:
+      - ./config/policy.toml:/config/policy.toml:ro
+      - ./config/backends.toml:/config/backends.toml:ro
+      - portal-data:/data
+    depends_on:
+      litellm: { condition: service_healthy }
+    networks: [frontend, backend]
+
+  # ======================================================================
+  #  Web chat for students and teachers
+  # ======================================================================
+  open-webui:
+    image: ${OPENWEBUI_IMAGE:-ghcr.io/open-webui/open-webui:v0.14.0}
+    restart: unless-stopped
+    environment:
+      WEBUI_NAME: ${WEBUI_NAME:-Teaching LLM}
+      WEBUI_URL: https://${CHAT_HOST}
+      WEBUI_SECRET_KEY: ${WEBUI_SECRET_KEY:?set WEBUI_SECRET_KEY in .env}
+      ENABLE_OLLAMA_API: "false"
+      OPENAI_API_BASE_URL: http://litellm:4000/v1
+      OPENAI_API_KEY: ${OPENWEBUI_LITELLM_KEY:?run scripts/first-start.sh – it creates the Open WebUI key}
+      ENABLE_FORWARD_USER_INFO_HEADERS: "true"   # user e-mail → LiteLLM (accounting, per-person chat limit)
+      ENABLE_API_KEYS: "false"                   # no personal chat API keys – scripts use the key from the teacher
+      # The chat admin account is created on the first start (first-start.sh generates the password)
+      # before the chat is reachable from the network – no stranger can sign up first.
+      WEBUI_ADMIN_EMAIL: ${OPENWEBUI_ADMIN_EMAIL:-}
+      WEBUI_ADMIN_PASSWORD: ${OPENWEBUI_ADMIN_PASSWORD:-}
+      SYSTEM_MODEL_EXTERNAL: chat/qwen-coder    # chat titles, tags etc. – a fast model
+      DEFAULT_MODELS: ${OPENWEBUI_DEFAULT_MODEL:-chat/qwen-coder}   # model selected in a new chat
+      # Open WebUI stores its settings in its database on the FIRST start; later changes
+      # in .env (SSO, sign-up, default role) need the admin panel or ENABLE_PERSISTENT_CONFIG=false.
+      ENABLE_PERSISTENT_CONFIG: ${OPENWEBUI_PERSISTENT_CONFIG:-true}
+      # chat RAG uses our embedding model (no models downloaded into the container)
+      RAG_EMBEDDING_ENGINE: openai
+      RAG_OPENAI_API_BASE_URL: http://litellm:4000/v1
+      RAG_OPENAI_API_KEY: ${OPENWEBUI_LITELLM_KEY}
+      RAG_EMBEDDING_MODEL: bge-m3
+      # Login: by default the admin creates accounts. Institutional SSO – see docs/admin.md.
+      ENABLE_SIGNUP: ${OPENWEBUI_ENABLE_SIGNUP:-false}
+      DEFAULT_USER_ROLE: ${OPENWEBUI_DEFAULT_ROLE:-pending}
+      ENABLE_OAUTH_SIGNUP: ${OPENWEBUI_OAUTH_SIGNUP:-false}
+      OAUTH_PROVIDER_NAME: ${OAUTH_PROVIDER_NAME:-}
+      OPENID_PROVIDER_URL: ${OPENID_PROVIDER_URL:-}
+      OAUTH_CLIENT_ID: ${OAUTH_CLIENT_ID:-}
+      OAUTH_CLIENT_SECRET: ${OAUTH_CLIENT_SECRET:-}
+      OAUTH_ALLOWED_DOMAINS: ${OAUTH_ALLOWED_DOMAINS:-*}
+    volumes: [openwebui-data:/app/backend/data]
+    depends_on:
+      litellm: { condition: service_healthy }
+    networks: [frontend]
+
+  # TLS reverse proxy: API → LiteLLM (+ /portal), chat → Open WebUI
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      API_HOST: ${API_HOST:?set API_HOST in .env}
+      CHAT_HOST: ${CHAT_HOST:?set CHAT_HOST in .env}
+      CADDY_TLS: ${CADDY_TLS:-internal}
+    volumes:
+      - ./config/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ${TLS_CERTS_DIR:-./data/certs}:/certs:ro
+      - caddy-data:/data
+    depends_on: [litellm, open-webui, portal]
+    networks: [frontend]
+
+networks:
+  frontend: {}
+  backend: {}   # vLLM, Postgres and Redis publish no ports – reachable only from containers
+
+volumes:
+  postgres-data: {}
+  openwebui-data: {}
+  portal-data: {}
+  caddy-data: {}

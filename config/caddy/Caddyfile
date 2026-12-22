@@ -1,0 +1,51 @@
+{
+	servers {
+		timeouts {
+			read_body 5m
+			idle 10m
+		}
+	}
+}
+
+# OpenAI-compatible API (LiteLLM) + the teacher portal under /portal/
+{$API_HOST} {
+	tls {$CADDY_TLS}
+	encode zstd gzip
+	request_body {
+		max_size 50MB
+	}
+	# Only Open WebUI sets the chat user's e-mail (it talks to LiteLLM on the internal network).
+	# Coming from outside, this header would be impersonating someone else (limits, accounting).
+	request_header -X-OpenWebUI-User-Email
+
+	redir /portal /portal/
+	handle_path /portal/* {
+		reverse_proxy portal:8080
+	}
+
+	# From outside only the model API – an allowlist, not a denylist: new LiteLLM versions
+	# add admin paths that would otherwise become public.
+	# LiteLLM admin UI and admin API: SSH tunnel to 127.0.0.1:4000.
+	# /key/info – lets a student check their own limits and usage.
+	@api path /v1/chat/completions /v1/completions /v1/embeddings /v1/rerank /v1/responses /v1/responses/* /v1/models /v1/models/* /chat/completions /completions /embeddings /rerank /models /key/info /health/liveliness
+	handle @api {
+		reverse_proxy litellm:4000 {
+			flush_interval -1          # token streaming (SSE) without buffering
+			transport http {
+				read_timeout 15m
+			}
+		}
+	}
+	handle {
+		respond 404
+	}
+}
+
+# Browser chat (Open WebUI)
+{$CHAT_HOST} {
+	tls {$CADDY_TLS}
+	request_body {
+		max_size 100MB
+	}
+	reverse_proxy open-webui:8080
+}

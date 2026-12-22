@@ -1,0 +1,78 @@
+# Access policy: roles, limits and semesters.
+#
+# Units:
+#   rpm           – requests per minute (per key)
+#   tpm           – tokens (input + output) per minute (per key)
+#   max_parallel  – max. number of requests from one key served at the same time.
+#                   This is the main fuse against "a loop in student code": excess requests
+#                   get HTTP 429 instead of clogging the vLLM queue.
+#   weekly_credits – weekly "credit" budget. 1 credit ≈ 1M tokens on the baseline
+#                   model (32B); larger models cost more – see
+#                   input/output_cost_per_token in config/litellm/config.yaml.
+#   models        – LiteLLM access groups: "api" = models for scripts (low priority in vLLM),
+#                   "chat" = aliases for Open WebUI (high priority).
+#   grace_days    – how many days after the end of the semester a key still works (e.g. late projects).
+#   issuable_by_teacher – teachers may issue keys of this role in the portal (for their own courses).
+#                   A new role with this flag shows up in the portal at once – no code changes.
+#
+# Semester codes follow the Polish convention: Z = winter (zimowy), L = summer (letni).
+
+[semesters.2026Z]
+start = 2026-10-01
+end = 2027-02-28
+
+[semesters.2027L]
+start = 2027-02-22
+end = 2027-09-30
+
+[roles.student]
+rpm = 20
+tpm = 60_000
+max_parallel = 4
+weekly_credits = 5.0
+models = ["api"]
+grace_days = 14
+issuable_by_teacher = true
+
+[roles.group]          # group / project key (several people)
+rpm = 40
+tpm = 120_000
+max_parallel = 8
+weekly_credits = 20.0
+models = ["api"]
+grace_days = 14
+issuable_by_teacher = true
+
+[roles.teacher]        # teacher key for scripts and notebooks (does NOT log in to the portal)
+rpm = 120
+tpm = 400_000
+max_parallel = 16
+weekly_credits = 100.0
+models = ["api"]
+grace_days = 30
+
+# Teacher key for the portal ONLY: it has no access to any model (the "portal-only" group
+# does not exist in config/litellm/config.yaml). A leaked scripts key (Colab, a repository)
+# therefore gives no control over the course's keys. The limits apply only to model requests.
+[roles.teacher_portal]
+rpm = 600
+tpm = 1
+max_parallel = 4
+models = ["portal-only"]
+grace_days = 30
+
+[roles.ui]             # the single Open WebUI service key (interactive traffic)
+rpm = 1_000
+tpm = 3_000_000
+max_parallel = 96
+models = ["chat"]
+
+# Combined ceiling for all keys of one course (a LiteLLM team).
+# Protects the other courses when one lab group pushes hard.
+[course]
+rpm = 600
+tpm = 1_500_000
+
+[portal]
+max_keys_per_request = 60    # how many keys a teacher can generate in one call
+max_keys_per_course = 250

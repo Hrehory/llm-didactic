@@ -1,0 +1,118 @@
+# API gateway (LiteLLM Proxy) – the only entry point to the models.
+#
+# Every model has TWO aliases:
+#   <name>        – group "api": student/teacher keys, scripts, agents.
+#                   In vLLM it gets priority 10 (lower), so batch traffic does not
+#                   overtake chat requests.
+#   chat/<name>   – group "chat": only the Open WebUI service key, priority 0.
+# Aliases stay the same across semesters – swapping a model changes the backend, not student code.
+#
+# "Credits": the token cost is notional (1 credit ≈ 1M tokens of the 32B model). This way
+# the keys' weekly max_budget works as a token limit weighted by model size.
+
+x-api: &api
+  api_key: os.environ/VLLM_API_KEY
+  timeout: 600
+  stream_timeout: 120
+  extra_body: { priority: 10 }
+
+x-chat: &chat
+  api_key: os.environ/VLLM_API_KEY
+  timeout: 600
+  stream_timeout: 120
+  extra_body: { priority: 0 }
+
+model_list:
+  # ---------------- Qwen Coder (GPU 0 + replica on GPU 5) ------------------
+  - model_name: qwen-coder
+    litellm_params: { <<: *api, model: hosted_vllm/qwen-coder, api_base: http://vllm-coder:8000/v1,
+                      input_cost_per_token: 0.0000005, output_cost_per_token: 0.0000005 }
+    model_info: { access_groups: [api], description: "Coding model, fast (MoE). The default choice for scripts and agents." }
+  - model_name: qwen-coder
+    litellm_params: { <<: *api, model: hosted_vllm/qwen-coder, api_base: http://vllm-coder-2:8000/v1,
+                      input_cost_per_token: 0.0000005, output_cost_per_token: 0.0000005 }
+    model_info: { access_groups: [api] }
+  - model_name: chat/qwen-coder
+    litellm_params: { <<: *chat, model: hosted_vllm/qwen-coder, api_base: http://vllm-coder:8000/v1 }
+    model_info: { access_groups: [chat] }
+  - model_name: chat/qwen-coder
+    litellm_params: { <<: *chat, model: hosted_vllm/qwen-coder, api_base: http://vllm-coder-2:8000/v1 }
+    model_info: { access_groups: [chat] }
+
+  # ---------------- Qwen Instruct 32B (GPU 1) ------------------------------
+  - model_name: qwen-instruct
+    litellm_params: { <<: *api, model: hosted_vllm/qwen-instruct, api_base: http://vllm-instruct:8000/v1,
+                      input_cost_per_token: 0.000001, output_cost_per_token: 0.000001 }
+    model_info: { access_groups: [api], description: "General 32B model with a reasoning mode." }
+  - model_name: chat/qwen-instruct
+    litellm_params: { <<: *chat, model: hosted_vllm/qwen-instruct, api_base: http://vllm-instruct:8000/v1 }
+    model_info: { access_groups: [chat] }
+
+  # ---------------- Qwen 72B (GPU 2+3, tensor parallel) ---------------------
+  - model_name: qwen-large
+    litellm_params: { <<: *api, model: hosted_vllm/qwen-large, api_base: http://vllm-large:8000/v1,
+                      input_cost_per_token: 0.000003, output_cost_per_token: 0.000003 }
+    model_info: { access_groups: [api], description: "The largest model – for complex tasks and evaluation." }
+  - model_name: chat/qwen-large
+    litellm_params: { <<: *chat, model: hosted_vllm/qwen-large, api_base: http://vllm-large:8000/v1 }
+    model_info: { access_groups: [chat] }
+
+  # ---------------- Bielik 11B – Polish-language model (GPU 4) --------------
+  - model_name: bielik
+    litellm_params: { <<: *api, model: hosted_vllm/bielik, api_base: http://vllm-bielik:8000/v1,
+                      input_cost_per_token: 0.0000005, output_cost_per_token: 0.0000005 }
+    model_info: { access_groups: [api], description: "Lightweight Polish-language model." }
+  - model_name: chat/bielik
+    litellm_params: { <<: *chat, model: hosted_vllm/bielik, api_base: http://vllm-bielik:8000/v1 }
+    model_info: { access_groups: [chat] }
+
+  # ---------------- RAG: embeddings and reranker (GPU 4) --------------------
+  - model_name: bge-m3
+    litellm_params: { model: hosted_vllm/bge-m3, api_base: http://vllm-embed:8000/v1,
+                      api_key: os.environ/VLLM_API_KEY, input_cost_per_token: 0.00000005 }
+    model_info: { mode: embedding, access_groups: [api, chat], description: "Multilingual embeddings (dim 1024)." }
+  - model_name: bge-reranker
+    litellm_params: { model: hosted_vllm/bge-reranker, api_base: http://vllm-rerank:8000/v1,
+                      api_key: os.environ/VLLM_API_KEY }
+    model_info: { mode: rerank, access_groups: [api, chat], description: "Reranker for RAG (/rerank endpoint)." }
+
+  # ---------------- On-demand slots for teachers (GPU 6, GPU 7) ------------
+  # The slot-a / slot-b aliases are fixed; which model sits in a slot – see /portal/models.
+  - model_name: slot-a
+    litellm_params: { <<: *api, model: hosted_vllm/slot-a, api_base: http://vllm-slot-a:8000/v1,
+                      input_cost_per_token: 0.000001, output_cost_per_token: 0.000001 }
+    model_info: { access_groups: [api], description: "Slot for a model requested by a teacher." }
+  - model_name: chat/slot-a
+    litellm_params: { <<: *chat, model: hosted_vllm/slot-a, api_base: http://vllm-slot-a:8000/v1 }
+    model_info: { access_groups: [chat] }
+  - model_name: slot-b
+    litellm_params: { <<: *api, model: hosted_vllm/slot-b, api_base: http://vllm-slot-b:8000/v1,
+                      input_cost_per_token: 0.000001, output_cost_per_token: 0.000001 }
+    model_info: { access_groups: [api], description: "Slot for a model requested by a teacher." }
+  - model_name: chat/slot-b
+    litellm_params: { <<: *chat, model: hosted_vllm/slot-b, api_base: http://vllm-slot-b:8000/v1 }
+    model_info: { access_groups: [chat] }
+
+router_settings:
+  routing_strategy: least-busy        # for the qwen-coder replicas: send to the less busy one
+  redis_host: os.environ/REDIS_HOST   # shared limit state for all workers
+  redis_port: os.environ/REDIS_PORT
+  num_retries: 1
+  allowed_fails: 3
+  cooldown_time: 30                   # a failed backend is skipped for 30 s
+
+litellm_settings:
+  # Guard (guard.py): the gateway sets the priority, n>1 rejected, max_tokens capped, per-person chat limit
+  callbacks: guard.guard
+  drop_params: true
+  request_timeout: 600
+  # GDPR: prompt and response content is not stored in the database – only metadata and token counts.
+  turn_off_message_logging: true
+  json_logs: true
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+  database_url: os.environ/DATABASE_URL
+  store_model_in_db: false
+  # Open WebUI forwards the logged-in user's e-mail – this lets us account chat traffic per user.
+  user_header_name: X-OpenWebUI-User-Email

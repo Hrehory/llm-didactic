@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teaching LLM Cluster: documentation</title>
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#13161b);--band:light-dark(#eef2f7,#1a1f27);--ink:light-dark(#15191e,#e7ebf0);
+  --muted:light-dark(#566170,#a2acb9);--line:light-dark(#d5dce5,#323b47);--card:light-dark(#ffffff,#191e25);
+  --accent:light-dark(#1d5fc9,#78aefc);--accentbg:light-dark(#e2ecfb,#1a2a42);--warn:light-dark(#b02a1c,#ff8e82);
+  --code:light-dark(#f2f4f7,#222933);--mem2:light-dark(#7a9cd6,#4f6fa3)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.band>*{max-width:1240px;margin-inline:auto}
+.band.alt{background:var(--band)}
+.hero{background:var(--band)}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:800;margin:0 0 12px}
+h2{font-size:clamp(24px,3vw,30px);line-height:1.15;font-weight:800;margin:0 0 10px}
+h3{font-size:18px;margin:22px 0 6px}
+p{max-width:75ch;margin:0 0 12px}
+.lead{font-size:18px;max-width:72ch}
+a{color:var(--accent)}
+code{font:14px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--code);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre{background:var(--code);padding:12px 14px;border-radius:6px;overflow-x:auto;font:14px/1.45 ui-monospace,Menlo,monospace;margin:8px 0 14px}
+pre code{background:none;padding:0;overflow-wrap:normal}
+nav.scroll{display:flex;gap:6px 18px;flex-wrap:nowrap;overflow-x:auto;position:sticky;top:0;z-index:5;background:var(--bg);
+  padding:12px max(5vw,16px);border-bottom:1px solid var(--line);font-weight:600;font-size:15px}
+nav.scroll a{flex:none;text-decoration:none;color:var(--ink)}
+nav.scroll a:hover,nav.scroll a:focus-visible{color:var(--accent);text-decoration:underline}
+figure{margin:18px 0 8px}
+figure .wrap{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px}
+figure svg{display:block;width:100%;height:auto;min-width:680px;color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+figcaption{color:var(--muted);font-size:14px;margin-top:8px;max-width:95ch}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:18px;margin-top:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px 18px}
+.card h3{margin-top:0}
+.card ol,.card ul{margin:0;padding-left:20px}
+.card li{margin-bottom:6px}
+.tbl{overflow-x:auto;margin:10px 0 16px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:7px 10px;border-bottom:1px solid var(--line)}
+th{font-weight:600;color:var(--muted)}
+td.num{font-variant-numeric:tabular-nums}
+details{background:var(--card);border:1px solid var(--line);border-radius:8px;margin:10px 0;padding:0 16px}
+details[open]{padding-bottom:6px}
+summary{cursor:pointer;font-weight:700;padding:12px 0}
+summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+details ol,details ul{padding-left:20px}
+details li{margin-bottom:4px}
+.gpus{display:grid;grid-template-columns:repeat(8,minmax(120px,1fr));gap:8px;min-width:1000px}
+.gpu{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.gpu.span2{grid-column:span 2}
+.gpu .id{font-weight:800}
+.gpu .alias{font:600 14px ui-monospace,Menlo,monospace;color:var(--accent)}
+.gpu .model{font-size:13px;color:var(--muted)}
+.mem{display:flex;height:12px;border-radius:3px;overflow:hidden;background:var(--code);margin-top:auto}
+.mem span{background:var(--accent)}
+.mem span+span{background:var(--mem2)}
+.mem span+span+span{background:var(--muted)}
+.gpu.slot{border-style:dashed}
+.note{border:1px solid var(--line);border-radius:8px;padding:10px 14px;background:var(--card);margin:12px 0;max-width:95ch}
+.ok{color:var(--accent);font-weight:600}.todo{color:var(--warn);font-weight:600}
+footer{color:var(--muted);font-size:14px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}
+ .stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}
+ .stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--muted)}
+ .stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band hero">
+<div>
+  <h1>Teaching LLM Cluster</h1>
+  <p class="lead">A self-hosted LLM platform for university teaching. It is built from six open-source components and one small module of our own, on a server with 8× RTX PRO 6000.</p>
+  <p class="lead">Students and teachers get a browser chat and an OpenAI-compatible API. Every key has limits, so a loop in one student's code cannot block a lab session.</p>
+  <p class="lead">This page explains what the system is made of and what each part does. Each component's own documentation is linked where it matters.</p>
+  <figure>
+    <div class="wrap">
+    <svg viewBox="0 0 1090 600" role="img" aria-label="Container diagram: Caddy receives traffic and routes it to Open WebUI, LiteLLM or the portal. LiteLLM checks keys in PostgreSQL and counters in Redis, then forwards requests to one of nine vLLM processes.">
+      <defs>
+        <marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
+      </defs>
+      <g font-size="13" fill="currentColor">
+        <!-- actors -->
+        <g stroke="currentColor" stroke-width="1.2" fill="none">
+          <rect x="10" y="50" width="150" height="60" rx="30"/><rect x="10" y="230" width="150" height="60" rx="30"/>
+          <rect x="10" y="390" width="150" height="60" rx="30"/><rect x="10" y="520" width="150" height="60" rx="30"/>
+        </g>
+        <text x="85" y="76" text-anchor="middle" font-weight="600">Browser chat</text><text x="85" y="94" text-anchor="middle" font-size="12">student, teacher</text>
+        <text x="85" y="256" text-anchor="middle" font-weight="600">Script / notebook</text><text x="85" y="274" text-anchor="middle" font-size="12">agent, API key</text>
+        <text x="85" y="416" text-anchor="middle" font-weight="600">Portal</text><text x="85" y="434" text-anchor="middle" font-size="12">teacher</text>
+        <text x="85" y="546" text-anchor="middle" font-weight="600">Administrator</text><text x="85" y="564" text-anchor="middle" font-size="12">SSH to the server</text>
+        <!-- Caddy -->
+        <rect x="200" y="50" width="120" height="400" rx="6" fill="var(--card)" stroke="currentColor" stroke-width="1.4"/>
+        <text x="260" y="76" text-anchor="middle" font-weight="800" font-size="15">Caddy</text>
+        <text x="260" y="96" text-anchor="middle" font-size="12">HTTPS, 2 domains</text>
+        <text x="260" y="415" text-anchor="middle" font-size="12">blocks the LiteLLM</text><text x="260" y="430" text-anchor="middle" font-size="12">admin API</text><text x="260" y="445" text-anchor="middle" font-size="12">(except /key/info)</text>
+        <!-- middle -->
+        <rect x="370" y="50" width="200" height="70" rx="6" fill="var(--card)" stroke="currentColor" stroke-width="1.4"/>
+        <text x="470" y="78" text-anchor="middle" font-weight="800" font-size="15">Open WebUI</text><text x="470" y="98" text-anchor="middle" font-size="12">chat, accounts, RAG from files</text>
+        <rect x="370" y="200" width="200" height="120" rx="6" fill="var(--card)" stroke="currentColor" stroke-width="2.2"/>
+        <text x="470" y="230" text-anchor="middle" font-weight="800" font-size="16">LiteLLM</text>
+        <text x="470" y="252" text-anchor="middle" font-size="12">OpenAI-compatible gateway</text>
+        <text x="470" y="270" text-anchor="middle" font-size="12">keys, limits, credits,</text>
+        <text x="470" y="288" text-anchor="middle" font-size="12">model groups, priority</text>
+        <text x="470" y="308" text-anchor="middle" font-size="11" fill="var(--muted)">admin UI: 127.0.0.1:4000 only</text>
+        <rect x="370" y="385" width="200" height="70" rx="6" fill="var(--accentbg)" stroke="var(--accent)" stroke-width="2"/>
+        <text x="470" y="413" text-anchor="middle" font-weight="800" font-size="15">Portal + llmctl</text><text x="470" y="433" text-anchor="middle" font-size="12">our code (llmops)</text>
+        <!-- data -->
+        <rect x="620" y="185" width="130" height="55" rx="6" fill="var(--card)" stroke="currentColor"/>
+        <text x="685" y="208" text-anchor="middle" font-weight="600">PostgreSQL</text><text x="685" y="226" text-anchor="middle" font-size="12">keys, usage</text>
+        <rect x="620" y="282" width="130" height="55" rx="6" fill="var(--card)" stroke="currentColor"/>
+        <text x="685" y="305" text-anchor="middle" font-weight="600">Redis</text><text x="685" y="323" text-anchor="middle" font-size="12">limit counters</text>
+        <!-- vLLM -->
+        <rect x="800" y="30" width="280" height="528" rx="8" fill="none" stroke="currentColor" stroke-dasharray="5 4"/>
+        <text x="940" y="54" text-anchor="middle" font-weight="800" font-size="15">vLLM: 9 processes</text>
+        <g font-size="12">
+          <g fill="var(--card)" stroke="currentColor">
+            <rect x="815" y="70" width="250" height="42" rx="4"/><rect x="815" y="124" width="250" height="42" rx="4"/>
+            <rect x="815" y="178" width="250" height="42" rx="4"/><rect x="815" y="232" width="250" height="42" rx="4"/>
+            <rect x="815" y="286" width="250" height="42" rx="4"/><rect x="815" y="340" width="250" height="42" rx="4"/>
+            <rect x="815" y="394" width="250" height="42" rx="4"/>
+          </g>
+          <g fill="none" stroke="currentColor" stroke-dasharray="4 3"><rect x="815" y="448" width="250" height="42" rx="4"/><rect x="815" y="502" width="250" height="42" rx="4"/></g>
+          <text x="827" y="96" font-weight="600">qwen-coder</text><text x="1053" y="96" text-anchor="end">GPU 0</text>
+          <text x="827" y="150" font-weight="600">qwen-coder · replica</text><text x="1053" y="150" text-anchor="end">GPU 5</text>
+          <text x="827" y="204" font-weight="600">qwen-instruct</text><text x="1053" y="204" text-anchor="end">GPU 1</text>
+          <text x="827" y="258" font-weight="600">qwen-large</text><text x="1053" y="258" text-anchor="end">GPU 2+3</text>
+          <text x="827" y="312" font-weight="600">bielik</text><text x="1053" y="312" text-anchor="end">GPU 4</text>
+          <text x="827" y="366" font-weight="600">bge-m3 · embeddings</text><text x="1053" y="366" text-anchor="end">GPU 4</text>
+          <text x="827" y="420" font-weight="600">bge-reranker</text><text x="1053" y="420" text-anchor="end">GPU 4</text>
+          <text x="827" y="474" font-weight="600">slot-a · on request</text><text x="1053" y="474" text-anchor="end">GPU 6</text>
+          <text x="827" y="528" font-weight="600">slot-b · on request</text><text x="1053" y="528" text-anchor="end">GPU 7</text>
+        </g>
+        <!-- arrows -->
+        <g stroke="currentColor" stroke-width="1.3" fill="none" marker-end="url(#a2)">
+          <line x1="160" y1="80" x2="198" y2="80"/><line x1="160" y1="260" x2="198" y2="260"/><line x1="160" y1="420" x2="198" y2="420"/>
+          <line x1="320" y1="85" x2="368" y2="85"/><line x1="320" y1="260" x2="368" y2="260"/><line x1="320" y1="420" x2="368" y2="420"/>
+          <line x1="470" y1="120" x2="470" y2="198"/>
+          <line x1="440" y1="385" x2="440" y2="322"/>
+          <polyline points="160,550 500,550 500,457"/>
+          <line x1="570" y1="215" x2="618" y2="215"/><line x1="570" y1="305" x2="618" y2="305"/>
+          <line x1="570" y1="260" x2="798" y2="260"/>
+          <line x1="570" y1="420" x2="798" y2="420"/>
+        </g>
+        <g font-size="11" paint-order="stroke" stroke="var(--card)" stroke-width="4">
+          <text x="478" y="150">“chat” key</text><text x="478" y="164">priority 0</text>
+          <text x="448" y="350">admin API</text><text x="448" y="364">(master key)</text>
+          <text x="330" y="542">docker compose exec … llmctl</text>
+          <text x="684" y="256" text-anchor="middle">OpenAI API, priority</text>
+          <text x="684" y="414" text-anchor="middle">/metrics: queues</text>
+        </g>
+      </g>
+    </svg>
+    </div>
+    <figcaption>
+      <b>Containers (C4 level 2).</b> Only Caddy is exposed to the network (ports 80 and 443), and the only way to the models is through LiteLLM.
+      The blue box is our code; the other elements are standard components with their default configuration.
+      Dashed boxes are the slots for models that teachers request.
+    </figcaption>
+  </figure>
+</div>
+</header>
+
+<nav class="scroll" aria-label="Sections">
+  <a href="#start">Quick start</a><a href="#access">Access</a><a href="#scenarios">Scenarios</a><a href="#context">Context</a>
+  <a href="#components">Components</a><a href="#gpu">GPUs and networks</a><a href="#request">Request path</a><a href="#llmops">Our code</a>
+  <a href="#roles">Roles and limits</a><a href="#tasks">Admin tasks</a><a href="#changes">Where to change what</a><a href="#dev">Development</a><a href="#status">Status</a>
+</nav>
+
+<main>
+<section class="band" id="start">
+<div>
+  <h2>Quick start</h2>
+  <div class="grid3">
+    <div class="card">
+      <h3>Laptop (one GPU, ~8 GB)</h3>
+      <p>The same stack as on the server, with small models. It needs Docker with Compose v2 and the NVIDIA Container Toolkit.</p>
+<pre><code>scripts/laptop.sh up
+scripts/laptop.sh status</code></pre>
+      <p>The first <code>up</code> downloads about 7 GB of weights. Wait until <code>status</code> shows <code>up = yes</code> for every backend.</p>
+      <p>To stop: <code>scripts/laptop.sh down</code> keeps the data, and <code>down -v</code> deletes it.</p>
+    </div>
+    <div class="card">
+      <h3>Server (8 GPUs)</h3>
+      <p>The prerequisites are an NVIDIA driver 570+, two DNS names and a certificate (<a href="admin.md#requirements">admin.md</a>).</p>
+<pre><code>cp .env.example .env
+scripts/download-models.sh
+scripts/first-start.sh
+scripts/llmctl status</code></pre>
+      <ol>
+        <li>Fill in the hosts, TLS and <code>HF_TOKEN</code> in <code>.env</code>.</li>
+        <li><code>download-models.sh</code> fetches about 300 GB of weights.</li>
+        <li><code>first-start.sh</code> generates the secrets and keys, and starts everything.</li>
+        <li>Then run the <a href="admin.md#acceptance-test-on-the-server">acceptance test</a>.</li>
+      </ol>
+    </div>
+    <div class="card">
+      <h3>Who reads what</h3>
+      <ul>
+        <li><b>Administrator:</b> <a href="admin.md">admin.md</a>. Installation, semesters, slots, SSO, backups.</li>
+        <li><b>Teacher:</b> <a href="teacher.md">teacher.md</a>. The portal at <code>https://&lt;API_HOST&gt;/portal/</code>, keys, model requests.</li>
+        <li><b>Student:</b> <a href="student.md">student.md</a> and the <a href="../examples/">examples</a>. Chat, API, limits.</li>
+        <li><b>Developer:</b> <a href="#llmops">our code</a> (all permission logic is in <code>llmops/service.py</code>) and <a href="#dev">tests</a>.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+</section>
+
+<section class="band alt" id="access">
+<div>
+  <h2>What you get after the start</h2>
+  <h3>Laptop</h3>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>What</th><th>Address</th><th>Login</th></tr></thead>
+    <tbody>
+      <tr><td>Chat (Open WebUI)</td><td><code>http://localhost:3000</code></td><td>demo accounts (admin and student) from <code>dev/.laptop-webui-accounts</code></td></tr>
+      <tr><td>Teacher portal</td><td><code>http://localhost:18080</code></td><td>the portal key from <code>dev/.laptop-teacher-key</code></td></tr>
+      <tr><td>LiteLLM admin UI</td><td><code>http://localhost:4000/ui</code></td><td>user <code>admin</code>, password = <code>LITELLM_MASTER_KEY</code> from <code>dev/.env.laptop</code></td></tr>
+      <tr><td>API for scripts</td><td><code>http://localhost:4000/v1</code></td><td>a student key: <code>scripts/laptop.sh key</code></td></tr>
+    </tbody>
+  </table></div>
+  <p>The <code>dev/.laptop-*</code> files are created on the first <code>up</code>. They are outside git, with mode 600, and stay the same across <code>down</code>/<code>up</code>. Only <code>down -v</code> replaces them. They are local test values; never use them on a server.</p>
+  <h3>Server</h3>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>What</th><th>Address</th><th>Login</th></tr></thead>
+    <tbody>
+      <tr><td>Chat (Open WebUI)</td><td><code>https://&lt;CHAT_HOST&gt;</code></td><td>accounts created by the chat admin, or institutional SSO</td></tr>
+      <tr><td>Teacher portal</td><td><code>https://&lt;API_HOST&gt;/portal/</code></td><td>the teacher's portal key from the admin</td></tr>
+      <tr><td>API for scripts</td><td><code>https://&lt;API_HOST&gt;/v1</code></td><td>a key from the teacher (students) or the admin (teachers)</td></tr>
+      <tr><td>LiteLLM admin UI</td><td><code>http://localhost:4000/ui</code> through <code>ssh -L 4000:127.0.0.1:4000 server</code></td><td><code>admin</code> / <code>LITELLM_MASTER_KEY</code> from <code>.env</code></td></tr>
+    </tbody>
+  </table></div>
+</div>
+</section>
+
+<section class="band" id="scenarios">
+<div>
+  <h2>Usage scenarios</h2>
+  <p>The commands are for the laptop. On the server, use <code>scripts/llmctl</code> instead of <code>scripts/laptop.sh llmctl</code>, and your host names instead of <code>localhost</code>. The <a href="../README.md#usage-scenarios">README</a> has the full walkthroughs.</p>
+
+  <details open>
+    <summary>1. Teacher issues a key to a student</summary>
+    <ol>
+      <li>Log in to the portal with the portal key.</li>
+      <li>In <b>Issue keys</b>, choose the course and <i>individual (student)</i>.</li>
+      <li>Enter one label per line, for example <code>anna.nowak@university.example</code> or a student ID.</li>
+      <li>Click <b>Issue keys</b>, then <b>Download CSV</b>. Keys are shown only once.</li>
+      <li>Send each student their own key individually.</li>
+    </ol>
+    <p>The limits and the expiry date come from the policy, so the teacher cannot change them. The admin equivalent:</p>
+<pre><code>scripts/laptop.sh llmctl keys issue LAPTOP-2026Z --labels anna.nowak@university.example</code></pre>
+  </details>
+
+  <details>
+    <summary>2. Student uses the key</summary>
+<pre><code>read -rs LLM_API_KEY &amp;&amp; export LLM_API_KEY      # paste the key; keeps it out of the shell history
+export LLM_API_BASE=http://localhost:4000/v1
+python examples/01_quickstart.py
+curl -s ${LLM_API_BASE%/v1}/key/info -H "Authorization: Bearer $LLM_API_KEY"   # own limits and usage</code></pre>
+    <p>Any OpenAI-compatible client works: the <code>openai</code> package with <code>max_retries=8</code>, LangChain, LlamaIndex. See <a href="../examples/">examples/</a>: quick start, batching within limits, RAG, an agent with tools.</p>
+  </details>
+
+  <details>
+    <summary>3. Teacher checks credit usage</summary>
+    <ul>
+      <li>Under <b>Course keys</b>, click <b>Refresh</b>. Usage appears within about 15 seconds.</li>
+      <li>1 credit ≈ 1M tokens of the 32B model; <code>qwen-large</code> costs 3×, <code>qwen-coder</code> 0.5×. The portal rounds to 0.001 credits.</li>
+      <li>Credits reset every 7 days.</li>
+      <li>Chat traffic is accounted per user e-mail in the LiteLLM admin UI, not on student keys.</li>
+    </ul>
+  </details>
+
+  <details>
+    <summary>4. Teacher requests a new model, the admin deploys it (e.g. microsoft/phi-4)</summary>
+    <p><b>Teacher.</b> In <b>Request a model</b>, give the model id <code>microsoft/phi-4</code>, the dates and a justification, then click <b>Send request</b>. The request has the status <code>new</code>.</p>
+    <p><b>Admin.</b> Approve the request, load the model and mark the request as deployed:</p>
+<pre><code>scripts/llmctl requests list --status new
+scripts/llmctl requests set 2 approved --note "slot-b from 11 Jan"
+scripts/slot.sh set b microsoft/phi-4 -- --max-model-len=16384   # vLLM downloads it from Hugging Face
+scripts/llmctl status                                           # wait for vllm-slot-b: up = yes
+scripts/llmctl requests set 2 deployed --note "available as slot-b"</code></pre>
+    <p>Students call it with <code>model="slot-b"</code>, so their code does not change when a slot gets a different model.</p>
+    <ul>
+      <li><code>requests set</code> without <code>--note</code> clears the note, so repeat it with every status change.</li>
+      <li>Gated models need <code>HF_TOKEN</code>.</li>
+      <li>A model that needs two cards goes to slot A on GPU 6+7 (<code>--gpus 6,7 --tp 2</code>), and that switches slot B off.</li>
+    </ul>
+  </details>
+
+  <details>
+    <summary>5. Admin sets up a course and its teachers</summary>
+<pre><code>scripts/llmctl course create DNN --semester 2026Z --name "Deep Neural Networks" --teacher jan.kowalski@university.example
+scripts/llmctl teacher key jan.kowalski@university.example --semester 2026Z     # API key + portal key
+scripts/llmctl course add-teacher DNN-2026Z anna.nowak@university.example</code></pre>
+    <p>A teacher sees in the portal only the courses that list their e-mail. The portal key cannot call any model, and the API key cannot open the portal.</p>
+    <p>On the server, run <code>scripts/openwebui-models.py</code> once to share the chat models with all users (<a href="admin.md#first-start">admin.md</a>).</p>
+  </details>
+
+  <details>
+    <summary>6. Student uses the browser chat with a document</summary>
+    <ol>
+      <li>Log in to the chat.</li>
+      <li>Pick a model and attach a PDF or text file.</li>
+      <li>Ask about its content. Open WebUI embeds the file with our <code>bge-m3</code> model.</li>
+    </ol>
+    <p>Chat traffic has priority 0 in vLLM and scripts have priority 10. The chat limit is <code>CHAT_USER_RPM</code> requests per minute per person (default 30).</p>
+  </details>
+
+  <details>
+    <summary>7. A key leaks or is abused</summary>
+    <p><b>A student key.</b> Revoke it in the portal (<b>Revoke selected</b>) or from the terminal, then issue a new one with a different label:</p>
+<pre><code>scripts/laptop.sh llmctl keys revoke LAPTOP-2026Z --alias LAPTOP-2026Z/student/301234</code></pre>
+    <p><b>A teacher key.</b> This revokes both keys; then issue a new pair:</p>
+<pre><code>scripts/llmctl teacher revoke jan.kowalski@university.example --semester 2026Z
+scripts/llmctl teacher key jan.kowalski@university.example --semester 2026Z</code></pre>
+  </details>
+
+  <details>
+    <summary>8. Student hits a limit</summary>
+    <div class="tbl"><table>
+      <thead><tr><th>What happens</th><th>Response</th><th>What to do</th></tr></thead>
+      <tbody>
+        <tr><td>Too many parallel requests or requests per minute</td><td>HTTP 429</td><td>retry (the <code>openai</code> client does it), and limit concurrency with a semaphore</td></tr>
+        <tr><td>Weekly credits used up</td><td>HTTP 422 <code>budget_exceeded</code></td><td>wait for the 7-day reset, or ask for a group key</td></tr>
+        <tr><td><code>n &gt; 1</code></td><td>HTTP 400</td><td>send separate requests</td></tr>
+        <tr><td><code>max_tokens</code> above 16384</td><td>capped</td><td>–</td></tr>
+      </tbody>
+    </table></div>
+  </details>
+
+  <details>
+    <summary>9. End of semester</summary>
+    <p>Keys expire on their own at the end of the semester plus 14 days (students) or 30 days (teachers). To revoke all keys of a course earlier, run the command below. It cannot be undone.</p>
+<pre><code>scripts/llmctl keys revoke DNN-2026Z --all</code></pre>
+    <p>For the next semester, add <code>[semesters.&lt;CODE&gt;]</code> to <code>config/policy.toml</code>. Codes follow the Polish convention: <code>Z</code> for winter and <code>L</code> for summer.</p>
+  </details>
+</div>
+</section>
+
+<section class="band alt" id="context">
+<div>
+  <h2>Who uses the system and what it connects to</h2>
+  <figure>
+    <div class="wrap">
+    <svg viewBox="0 0 960 400" role="img" aria-label="Context diagram: students, teachers and the administrator use the cluster. The cluster logs chat users in through the institution's identity provider, downloads weights from Hugging Face and can expose metrics to monitoring.">
+      <defs><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+      <g font-size="13" fill="currentColor">
+        <g fill="none" stroke="currentColor" stroke-width="1.3">
+          <rect x="40" y="20" width="200" height="70" rx="35"/><rect x="380" y="20" width="200" height="70" rx="35"/><rect x="720" y="20" width="200" height="70" rx="35"/>
+          <circle cx="78" cy="48" r="9"/><path d="M62 74a16 14 0 0 1 32 0"/>
+          <circle cx="418" cy="48" r="9"/><path d="M402 74a16 14 0 0 1 32 0"/>
+          <circle cx="758" cy="48" r="9"/><path d="M742 74a16 14 0 0 1 32 0"/>
+        </g>
+        <text x="160" y="52" text-anchor="middle" font-weight="800">Student</text><text x="160" y="70" text-anchor="middle" font-size="12">labs, projects</text>
+        <text x="500" y="52" text-anchor="middle" font-weight="800">Teacher</text><text x="500" y="70" text-anchor="middle" font-size="12">group keys, models</text>
+        <text x="840" y="52" text-anchor="middle" font-weight="800">Administrator</text><text x="840" y="70" text-anchor="middle" font-size="12">server, semesters</text>
+        <rect x="200" y="170" width="560" height="90" rx="8" fill="var(--accentbg)" stroke="var(--accent)" stroke-width="2.2"/>
+        <text x="480" y="208" text-anchor="middle" font-weight="800" font-size="17">Teaching LLM Cluster</text>
+        <text x="480" y="232" text-anchor="middle" font-size="13">one server · 8× RTX PRO 6000 (768 GB VRAM) · Docker Compose</text>
+        <g fill="none" stroke="currentColor" stroke-dasharray="5 4" stroke-width="1.3">
+          <rect x="40" y="320" width="240" height="60" rx="6"/><rect x="360" y="320" width="240" height="60" rx="6"/><rect x="680" y="320" width="240" height="60" rx="6"/>
+        </g>
+        <text x="160" y="346" text-anchor="middle" font-weight="600">Institutional SSO (OIDC)</text><text x="160" y="364" text-anchor="middle" font-size="12">optional</text>
+        <text x="480" y="346" text-anchor="middle" font-weight="600">Hugging Face Hub</text><text x="480" y="364" text-anchor="middle" font-size="12">model weights</text>
+        <text x="800" y="346" text-anchor="middle" font-weight="600">Monitoring</text><text x="800" y="364" text-anchor="middle" font-size="12">Prometheus, optional</text>
+        <g stroke="currentColor" stroke-width="1.3" fill="none" marker-end="url(#a1)">
+          <line x1="160" y1="90" x2="300" y2="168"/><line x1="500" y1="90" x2="500" y2="168"/><line x1="840" y1="90" x2="680" y2="168"/>
+          <line x1="300" y1="260" x2="175" y2="318"/><line x1="480" y1="260" x2="480" y2="318"/>
+          <line x1="790" y1="320" x2="680" y2="262" stroke-dasharray="5 4"/>
+        </g>
+        <g font-size="12" paint-order="stroke" stroke="var(--card)" stroke-width="4">
+          <text x="246" y="125" text-anchor="end">chat (HTTPS), API with a key</text>
+          <text x="508" y="135">portal, API</text>
+          <text x="772" y="125">llmctl, slot.sh over SSH</text>
+          <text x="232" y="296" text-anchor="end">chat login</text>
+          <text x="488" y="296">downloads weights</text>
+          <text x="742" y="296">reads /metrics</text>
+        </g>
+      </g>
+    </svg>
+    </div>
+    <figcaption>
+      <b>Context (C4 level 1).</b> The system does not connect to the student information system or the LMS. Teachers hand out keys themselves, for example as a CSV downloaded from the portal.
+      The server needs Hugging Face only to download weights; after that it can run with <code>HF_HUB_OFFLINE=1</code>.
+    </figcaption>
+  </figure>
+</div>
+</section>
+
+<section class="band" id="components">
+<div>
+  <h2>Seven components, one job each</h2>
+  <p>The "Our configuration" column names the file where we set each component up. Everything not set there uses the vendor's documented defaults.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Component</th><th>What it does here</th><th>Our configuration</th><th>Documentation</th></tr></thead>
+    <tbody>
+      <tr><td><b>vLLM</b> v0.11</td><td>Runs the models on the GPUs, in 9 processes. It provides continuous batching, a priority queue (<code>--scheduling-policy priority</code>), tool calling, embeddings and reranking.</td><td><code>docker-compose.yml</code> (the <code>vllm-*</code> services), models in <code>.env</code></td><td><a href="https://docs.vllm.ai/en/latest/configuration/engine_args.html">engine args</a>, <a href="https://docs.vllm.ai/en/latest/serving/openai_compatible_server.html">OpenAI server</a>, <a href="https://docs.vllm.ai/en/latest/features/tool_calling.html">tool calling</a>, <a href="https://docs.vllm.ai/en/latest/serving/parallelism_scaling.html">tensor parallel</a>, <a href="https://docs.vllm.ai/en/latest/usage/metrics.html">metrics</a></td></tr>
+      <tr><td><b>LiteLLM</b> 1.110</td><td>The only way to the models. It issues virtual keys with RPM, TPM and parallel-request limits, and charges weekly credits. It separates the <code>api</code> and <code>chat</code> model groups, adds the priority to each request and balances traffic across replicas. Our guard (<code>guard.py</code>) removes client-sent priority, rejects <code>n&gt;1</code>, caps <code>max_tokens</code> and limits the chat per person.</td><td><code>config/litellm/config.yaml</code>, <code>guard_rules.py</code></td><td><a href="https://docs.litellm.ai/docs/proxy/virtual_keys">virtual keys</a>, <a href="https://docs.litellm.ai/docs/proxy/users">budgets and limits</a>, <a href="https://docs.litellm.ai/docs/proxy/model_access">model access</a>, <a href="https://docs.litellm.ai/docs/proxy/custom_pricing">custom pricing</a>, <a href="https://docs.litellm.ai/docs/providers/vllm">vLLM provider</a>, <a href="https://docs.litellm.ai/docs/routing">routing</a></td></tr>
+      <tr><td><b>PostgreSQL</b> 16</td><td>The LiteLLM database: keys, teams (our courses) and token usage. It stores no prompt content (<code>turn_off_message_logging</code>).</td><td>only the password in <code>.env</code></td><td><a href="https://hub.docker.com/_/postgres">image</a></td></tr>
+      <tr><td><b>Redis</b> 7</td><td>Shared limit counters for all LiteLLM workers. The data is volatile and needs no backup.</td><td>–</td><td><a href="https://hub.docker.com/_/redis">image</a></td></tr>
+      <tr><td><b>Open WebUI</b> 0.14</td><td>The browser chat, with accounts and file upload (RAG on our <code>bge-m3</code>). It connects to LiteLLM with one service key in the <code>chat</code> group (priority 0) and passes the user's e-mail for accounting.</td><td><code>docker-compose.yml</code> (the <code>open-webui</code> service)</td><td><a href="https://docs.openwebui.com/getting-started/quick-start/connect-a-provider/starting-with-openai-compatible">API connection</a>, <a href="https://docs.openwebui.com/features/authentication-access/auth/sso">SSO</a>, <a href="https://docs.openwebui.com/features/authentication-access/rbac/groups">groups and models</a>, <a href="https://docs.openwebui.com/reference/env-configuration">environment variables</a>, <a href="https://docs.openwebui.com/getting-started/updating">updating</a></td></tr>
+      <tr><td><b>Caddy</b> 2</td><td>HTTPS for two domains: the API with the portal, and the chat. It streams responses without buffering and passes only an allowlist of LiteLLM paths from outside.</td><td><code>config/caddy/Caddyfile</code></td><td><a href="https://caddyserver.com/docs/caddyfile/directives/reverse_proxy">reverse_proxy</a>, <a href="https://caddyserver.com/docs/caddyfile/directives/tls">tls</a></td></tr>
+      <tr><td><b>llmops</b> (our code)</td><td>The teacher portal (FastAPI) and <code>llmctl</code> for the administrator. It turns the role policy into calls to the LiteLLM admin API, takes model requests and shows the vLLM queues.</td><td><code>config/policy.toml</code>, <code>config/backends.toml</code></td><td><a href="#llmops">below</a></td></tr>
+    </tbody>
+  </table></div>
+  <p><b>Runtime:</b> <a href="https://docs.docker.com/compose/">Docker Compose</a> and the <a href="https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html">NVIDIA Container Toolkit</a>.</p>
+  <p><b>Default models:</b> <a href="https://huggingface.co/Qwen/Qwen3-Coder-30B-A3B-Instruct">Qwen3-Coder-30B-A3B</a>, <a href="https://huggingface.co/Qwen/Qwen3-32B">Qwen3-32B</a>, <a href="https://huggingface.co/Qwen/Qwen2.5-72B-Instruct">Qwen2.5-72B</a>, <a href="https://huggingface.co/speakleash/Bielik-11B-v2.3-Instruct">Bielik-11B v2.3</a>, <a href="https://huggingface.co/BAAI/bge-m3">bge-m3</a> and <a href="https://huggingface.co/BAAI/bge-reranker-v2-m3">bge-reranker-v2-m3</a>. The slots hold <a href="https://huggingface.co/openai/gpt-oss-20b">gpt-oss-20b</a> and <a href="https://huggingface.co/Qwen/Qwen2.5-VL-32B-Instruct">Qwen2.5-VL-32B</a>.</p>
+</div>
+</section>
+
+<section class="band alt" id="gpu">
+<div>
+  <h2>GPU layout: a model that fits on one card stays on one card</h2>
+  <p>The cards are connected over PCIe without NVLink, so only the 72B model uses tensor parallelism. Each bar shows <code>--gpu-memory-utilization</code>: the share of the card's memory a process may use for weights and KV cache.</p>
+  <div class="tbl"><div class="gpus" id="gpus"></div></div>
+  <h3>Server and laptop compared</h3>
+  <p>The figures are computed from the model sizes and the vLLM settings, not measured.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th></th><th>Laptop</th><th>Server</th></tr></thead>
+    <tbody>
+      <tr><td>GPUs</td><td>1× RTX 3070, 8 GB</td><td>8× RTX PRO 6000, 768 GB</td></tr>
+      <tr><td>Memory reserved by vLLM</td><td>~7 GB</td><td>~686 GB</td></tr>
+      <tr><td>Model weights</td><td>~5 GB</td><td>~366 GB</td></tr>
+      <tr><td>Separate models / vLLM processes</td><td>3 / 3</td><td>8 / 9</td></tr>
+      <tr><td>Largest model</td><td>3B parameters</td><td>72B parameters</td></tr>
+      <tr><td>Longest context</td><td>8k tokens</td><td>65k tokens</td></tr>
+      <tr><td>Parallel chat and code requests</td><td>up to 32</td><td>up to 448, excluding the slots</td></tr>
+    </tbody>
+  </table></div>
+  <p>On the laptop, one <code>Qwen2.5-3B-Instruct-AWQ</code> process answers under every chat alias; <code>bge-m3</code> and the reranker are the real models.</p>
+  <h3>Networks and ports</h3>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>What</th><th>Listens on</th><th>Who can reach it</th></tr></thead>
+    <tbody>
+      <tr><td>Caddy</td><td><code>0.0.0.0:80</code>, <code>:443</code></td><td>the institution's network; the only entry point</td></tr>
+      <tr><td>LiteLLM (API and admin UI)</td><td><code>127.0.0.1:4000</code></td><td>the administrator, through an SSH tunnel; from outside, only through Caddy</td></tr>
+      <tr><td>Open WebUI, portal</td><td>the <code>frontend</code> network</td><td>Caddy</td></tr>
+      <tr><td>vLLM, PostgreSQL, Redis</td><td>the <code>backend</code> network, no published ports</td><td>LiteLLM and the portal; vLLM also requires <code>VLLM_API_KEY</code></td></tr>
+    </tbody>
+  </table></div>
+</div>
+</section>
+
+<section class="band" id="request">
+<div>
+  <h2>The request path: limits apply before the queue, priority inside it</h2>
+  <figure>
+    <div class="wrap">
+    <svg viewBox="0 0 1000 540" role="img" aria-label="Sequence diagram: a request from a script goes through Caddy to LiteLLM. LiteLLM checks the key and the limits in Redis. If a limit is exceeded, the script gets 429. Otherwise the request goes to vLLM with priority 10, and the usage is written to PostgreSQL.">
+      <defs>
+        <marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
+        <marker id="a3c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--warn)"/></marker>
+      </defs>
+      <g font-size="12.5" fill="currentColor">
+        <g fill="var(--card)" stroke="currentColor" stroke-width="1.3">
+          <rect x="10" y="10" width="120" height="40" rx="20"/><rect x="170" y="10" width="120" height="40" rx="5"/><rect x="360" y="10" width="120" height="40" rx="5" stroke-width="2.2"/>
+          <rect x="540" y="10" width="120" height="40" rx="5"/><rect x="720" y="10" width="120" height="40" rx="5"/><rect x="870" y="10" width="120" height="40" rx="5"/>
+        </g>
+        <g text-anchor="middle" font-weight="700"><text x="70" y="35">Script</text><text x="230" y="35">Caddy</text><text x="420" y="35">LiteLLM</text><text x="600" y="35">Redis</text><text x="780" y="35">vLLM</text><text x="930" y="35">PostgreSQL</text></g>
+        <g stroke="currentColor" stroke-dasharray="3 4" opacity=".55"><line x1="70" y1="50" x2="70" y2="525"/><line x1="230" y1="50" x2="230" y2="525"/><line x1="420" y1="50" x2="420" y2="525"/><line x1="600" y1="50" x2="600" y2="525"/><line x1="780" y1="50" x2="780" y2="525"/><line x1="930" y1="50" x2="930" y2="525"/></g>
+        <rect x="40" y="258" width="600" height="58" fill="none" stroke="var(--warn)" stroke-dasharray="6 4"/>
+        <text x="48" y="274" fill="var(--warn)" font-weight="700" font-size="12">if a limit is exceeded</text>
+        <g stroke="currentColor" stroke-width="1.3" fill="none" marker-end="url(#a3)">
+          <line x1="70" y1="82" x2="228" y2="82"/><line x1="230" y1="117" x2="418" y2="117"/>
+          <polyline points="420,147 462,147 462,170 424,170"/>
+          <line x1="420" y1="205" x2="598" y2="205"/><line x1="600" y1="237" x2="422" y2="237" stroke-dasharray="5 4"/>
+          <line x1="420" y1="350" x2="778" y2="350"/>
+          <polyline points="780,380 822,380 822,403 784,403"/>
+          <line x1="780" y1="440" x2="422" y2="440" stroke-dasharray="5 4"/>
+          <line x1="420" y1="472" x2="928" y2="472"/>
+          <line x1="420" y1="508" x2="72" y2="508" stroke-dasharray="5 4"/>
+        </g>
+        <line x1="420" y1="298" x2="72" y2="298" stroke="var(--warn)" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#a3c)"/>
+        <g paint-order="stroke" stroke="var(--card)" stroke-width="4">
+          <text x="76" y="76">POST /v1/chat/completions + key</text>
+          <text x="236" y="111">forwards the stream without buffering</text>
+          <text x="470" y="162">key valid? model in group “api”?</text>
+          <text x="426" y="199">RPM · TPM · parallel requests · credits</text>
+          <text x="512" y="231" text-anchor="middle">within limits / exceeded</text>
+          <text x="246" y="292" text-anchor="middle" fill="var(--warn)">429 + Retry-After (the client retries)</text>
+          <text x="426" y="344">model=qwen-coder, priority=10 → less busy replica</text>
+          <text x="774" y="396" text-anchor="end">queue: chat (0) before API (10)</text>
+          <text x="600" y="434" text-anchor="middle">tokens (SSE)</text>
+          <text x="560" y="466">tokens, credits; no prompt content</text>
+          <text x="246" y="502" text-anchor="middle">response</text>
+        </g>
+      </g>
+    </svg>
+    </div>
+    <figcaption>
+      <b>The sequence for a student key.</b> A chat request takes the same path with a key from the <code>chat</code> group and priority 0.
+      Under full load on the laptop, the same 64-token request took 4.0 s from the chat and 10.0 s from the API.
+    </figcaption>
+  </figure>
+  <p><b>Why three layers.</b></p>
+  <ol>
+    <li><b>A limit on parallel requests</b> (4 per student key) stops a <code>while True</code> loop in student code before it fills the queue.</li>
+    <li><b>Priority</b> keeps the chat responsive in class even when the queue is full.</li>
+    <li><b>The vLLM queue with continuous batching</b> uses the GPU fully.</li>
+  </ol>
+  <p>On top of that, a combined RPM/TPM ceiling per course stops one group from blocking the others.</p>
+</div>
+</section>
+
+<section class="band alt" id="llmops">
+<div>
+  <h2>Our code: llmops, a thin layer over the LiteLLM API</h2>
+  <figure>
+    <div class="wrap">
+    <svg viewBox="0 0 970 340" role="img" aria-label="Component diagram of llmops: the portal and llmctl use service.py, which applies the policy from policy.py and calls the LiteLLM admin API through litellm_api.py. backends.py queries vLLM metrics, and requests_db.py stores model requests in SQLite.">
+      <defs><marker id="a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+      <g font-size="12.5" fill="currentColor">
+        <rect x="30" y="40" width="200" height="281" rx="6" fill="var(--accentbg)" stroke="var(--accent)" stroke-width="2"/>
+        <text x="130" y="68" text-anchor="middle" font-weight="800" font-size="14">Entry points</text>
+        <text x="130" y="100" text-anchor="middle" font-weight="600">portal.py</text>
+        <text x="130" y="118" text-anchor="middle">FastAPI, /portal/*</text>
+        <text x="130" y="136" text-anchor="middle">authenticates with</text>
+        <text x="130" y="154" text-anchor="middle">the portal key</text>
+        <text x="130" y="210" text-anchor="middle" font-weight="600">cli.py = llmctl</text>
+        <text x="130" y="228" text-anchor="middle">administrator,</text>
+        <text x="130" y="246" text-anchor="middle">docker compose exec</text>
+        <g fill="var(--card)" stroke="currentColor" stroke-width="1.3">
+          <rect x="300" y="40" width="200" height="56" rx="6" stroke-width="2"/><rect x="300" y="120" width="200" height="56" rx="6"/>
+          <rect x="570" y="40" width="200" height="56" rx="6"/><rect x="570" y="190" width="200" height="56" rx="6"/><rect x="570" y="265" width="200" height="56" rx="6"/>
+        </g>
+        <g fill="none" stroke="currentColor" stroke-dasharray="5 4" stroke-width="1.3">
+          <rect x="820" y="40" width="130" height="56" rx="6"/><rect x="820" y="190" width="130" height="56" rx="6"/><rect x="820" y="265" width="130" height="56" rx="6"/>
+        </g>
+        <text x="400" y="64" text-anchor="middle" font-weight="700">service.py</text><text x="400" y="82" text-anchor="middle">courses, keys, permissions</text>
+        <text x="400" y="144" text-anchor="middle" font-weight="700">policy.py</text><text x="400" y="162" text-anchor="middle">← config/policy.toml</text>
+        <text x="670" y="64" text-anchor="middle" font-weight="700">litellm_api.py</text><text x="670" y="82" text-anchor="middle">KeyStore: admin API client</text>
+        <text x="670" y="214" text-anchor="middle" font-weight="700">backends.py</text><text x="670" y="232" text-anchor="middle">← config/backends.toml</text>
+        <text x="670" y="289" text-anchor="middle" font-weight="700">requests_db.py</text><text x="670" y="307" text-anchor="middle">model requests</text>
+        <text x="885" y="64" text-anchor="middle" font-weight="600">LiteLLM</text><text x="885" y="82" text-anchor="middle">/key/*, /team/*</text>
+        <text x="885" y="214" text-anchor="middle" font-weight="600">vLLM</text><text x="885" y="232" text-anchor="middle">/v1/models, /metrics</text>
+        <text x="885" y="289" text-anchor="middle" font-weight="600">SQLite</text><text x="885" y="307" text-anchor="middle">volume /data</text>
+        <g stroke="currentColor" stroke-width="1.3" fill="none" marker-end="url(#a5)">
+          <line x1="230" y1="68" x2="298" y2="68"/><line x1="230" y1="218" x2="568" y2="218"/><line x1="230" y1="293" x2="568" y2="293"/>
+          <line x1="400" y1="96" x2="400" y2="118"/><line x1="500" y1="68" x2="568" y2="68"/>
+          <line x1="770" y1="68" x2="818" y2="68"/><line x1="770" y1="218" x2="818" y2="218"/><line x1="770" y1="293" x2="818" y2="293"/>
+        </g>
+        <g font-size="11" paint-order="stroke" stroke="var(--card)" stroke-width="4">
+          <text x="400" y="212" text-anchor="middle">status, /portal/models</text>
+          <text x="400" y="287" text-anchor="middle">model requests</text>
+        </g>
+      </g>
+    </svg>
+    </div>
+    <figcaption>
+      <b>Components (C4 level 3).</b>
+      <ul>
+        <li><b>No key database of our own.</b> Keys and courses live in LiteLLM, and SQLite holds only model requests.</li>
+        <li><b>Limits come from the policy.</b> The teacher cannot set them; <code>service.py</code> always takes them from <code>policy.py</code>.</li>
+        <li><b>Testable without HTTP.</b> <code>service.py</code> depends on the <code>KeyStore</code> protocol, not on the HTTP client, so the tests use an in-memory fake.</li>
+        <li><b>One place per concern.</b> Only <code>aliases.py</code> knows the key alias format. The portal maps domain errors to HTTP codes in one place (<code>ERROR_STATUS</code>). Every <code>llmctl</code> command is a separate <code>cmd_*</code> function.</li>
+      </ul>
+    </figcaption>
+  </figure>
+  <h3>The data model in LiteLLM</h3>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Concept</th><th>In LiteLLM</th><th>Example</th></tr></thead>
+    <tbody>
+      <tr><td>Course</td><td>a team with an RPM/TPM limit; <code>metadata.semester</code> and <code>metadata.teachers</code></td><td><code>DNN-2026Z</code></td></tr>
+      <tr><td>Student or group key</td><td>a virtual key in the team, with limits, a <code>duration</code> until the end of the semester and a 7-day <code>max_budget</code></td><td><code>DNN-2026Z/student/301234</code></td></tr>
+      <tr><td>Teacher keys</td><td>two keys outside the team, with <code>metadata.email</code>:<br>an API key (<code>role=teacher</code>, group <code>api</code>) and a portal key (<code>role=teacher_portal</code>, no models).<br>The portal accepts only the portal key.</td><td><code>teacher/jan@university.example/2026Z</code>, <code>teacher-portal/jan@university.example/2026Z</code></td></tr>
+      <tr><td>Open WebUI key</td><td>a service key in the <code>chat</code> model group</td><td><code>system/open-webui</code></td></tr>
+      <tr><td>Credit</td><td>a nominal token price in <code>config.yaml</code>; 1 credit ≈ 1M tokens of the 32B model</td><td><code>qwen-large</code> ×3, <code>qwen-coder</code> ×0.5</td></tr>
+    </tbody>
+  </table></div>
+</div>
+</section>
+
+<section class="band" id="roles">
+<div>
+  <h2>Roles and limits</h2>
+  <p>The values come from <code>config/policy.toml</code>. After a change, restart the portal; the new values apply to keys issued from then on.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Role</th><th>RPM</th><th>TPM</th><th>Parallel</th><th>Credits / 7 days</th><th>Models</th><th>Expires</th><th>Issued by</th></tr></thead>
+    <tbody id="roles-body"></tbody>
+  </table></div>
+</div>
+</section>
+
+<section class="band alt" id="tasks">
+<div>
+  <h2>Admin tasks</h2>
+  <p><code>scripts/llmctl</code> is a shortcut for <code>docker compose exec -T portal llmctl</code>, so nothing needs to be installed on the host. On the laptop, use <code>scripts/laptop.sh llmctl</code>.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Task</th><th>Command</th></tr></thead>
+    <tbody id="tasks-body"></tbody>
+  </table></div>
+</div>
+</section>
+
+<section class="band" id="changes">
+<div>
+  <h2>Where to change what</h2>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>I want to…</th><th>File</th><th>Then</th></tr></thead>
+    <tbody id="changes-body"></tbody>
+  </table></div>
+  <div class="note"><b>Open WebUI stores most settings in its database on the first start.</b> If you later change, for example, SSO or the default role in <code>.env</code>, the change has no effect. Make it in the chat admin panel, or start the chat once with <code>OPENWEBUI_PERSISTENT_CONFIG=false</code>.</div>
+</div>
+</section>
+
+<section class="band alt" id="dev">
+<div>
+  <h2>Development and tests: three stacks from the same configuration</h2>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Stack</th><th>What it replaces</th><th>Start</th><th>What for</th></tr></thead>
+    <tbody>
+      <tr><td>vLLM mock</td><td>The 9 vLLM backends become one container, <code>dev/mock_vllm.py</code>, under all names. It echoes what it received (host, priority).</td><td><code>docker compose --env-file dev/.env.dev -f docker-compose.yml -f dev/compose.dev.yml up -d --build postgres redis litellm portal mock-vllm</code></td><td>integration tests without a GPU</td></tr>
+      <tr><td>Laptop (~8 GB)</td><td>The models: one Qwen2.5-3B-AWQ under all chat aliases, with the real bge-m3 and reranker.</td><td><code>scripts/laptop.sh up</code></td><td>real vLLM, chat, portal, examples</td></tr>
+      <tr><td>Server</td><td>–</td><td><code>scripts/first-start.sh</code></td><td>production</td></tr>
+    </tbody>
+  </table></div>
+<pre><code>uv venv &amp;&amp; uv pip install -e '.[dev]'
+.venv/bin/pytest                                   # 99 tests: logic, LiteLLM client, portal, llmctl, guard rules, scripts with a fake docker
+.venv/bin/ruff check .
+.venv/bin/pytest -m integration tests/integration  # 25 end-to-end tests on the stack with the vLLM mock
+python tools/loadtest.py --base http://127.0.0.1:4000/v1 --keys keys.csv --chat-key "$CHAT_KEY"</code></pre>
+  <p>Each stack has its own Compose project name and volumes (<code>llm-didactic</code>, <code>llm-didactic-laptop</code>, <code>llm-didactic-dev</code>). The laptop and dev stacks use the same local ports, so run one at a time.</p>
+</div>
+</section>
+
+<section class="band" id="status">
+<div>
+  <h2>Status: what is tested and what is still ahead</h2>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Area</th><th>Status</th></tr></thead>
+    <tbody>
+      <tr><td>Keys, limits, model groups, priorities, expiry, credits, portal, Caddy, gateway guard</td><td><span class="ok">tested</span>: integration tests on a real LiteLLM</td></tr>
+      <tr><td>vLLM 0.11 with the production flags, RAG, tool calling, priority under load</td><td><span class="ok">tested</span> on the laptop (RTX 3070, small models)</td></tr>
+      <tr><td>Blackwell cards, the target models (<code>qwen3_coder</code> parser, FP8 for 72B), memory</td><td><span class="todo">to do</span>: the acceptance test on the server</td></tr>
+      <tr><td>Institutional SSO in Open WebUI</td><td><span class="todo">to do</span>: configure with the IT department</td></tr>
+      <tr><td>Per-person chat limit</td><td><span class="ok">in place</span>: <code>CHAT_USER_RPM</code> requests per minute per person (gateway guard, keyed by the e-mail from Open WebUI). There is no per-person token budget in the chat.</td></tr>
+    </tbody>
+  </table></div>
+</div>
+</section>
+
+</main>
+
+<footer class="band"><div>Repository <code>llm-didactic</code>, licensed under <a href="../LICENSE">Apache 2.0</a>. Details: <a href="../README.md">README</a>, <a href="admin.md">admin.md</a>, <a href="teacher.md">teacher.md</a>, <a href="student.md">student.md</a>, <a href="../examples/">examples</a>.</div></footer>
+
+<script>
+{
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const gpus = [
+    {id:'GPU 0', alias:'qwen-coder', model:'Qwen3-Coder-30B-A3B', mem:[90]},
+    {id:'GPU 1', alias:'qwen-instruct', model:'Qwen3-32B', mem:[92]},
+    {id:'GPU 2 + 3', alias:'qwen-large', model:'Qwen2.5-72B, TP=2, FP8 weights', mem:[92], span:2},
+    {id:'GPU 4', alias:['bielik','bge-m3','bge-reranker'], model:'Bielik-11B + embeddings + reranker; start one after another', mem:[55,12,12]},
+    {id:'GPU 5', alias:'qwen-coder', model:'replica for lab peaks', mem:[90]},
+    {id:'GPU 6', alias:'slot-a', model:'on request (now gpt-oss-20b)', mem:[90], slot:1},
+    {id:'GPU 7', alias:'slot-b', model:'on request (now Qwen2.5-VL-32B)', mem:[90], slot:1},
+  ];
+  document.getElementById('gpus').innerHTML = gpus.map(g => `<div class="gpu${g.span?' span2':''}${g.slot?' slot':''}">
+    <span class="id">${esc(g.id)}</span><span class="alias">${[].concat(g.alias).map(esc).join('<br>')}</span><span class="model">${esc(g.model)}</span>
+    <div class="mem" title="gpu-memory-utilization: ${g.mem.join(' + ')}%">${g.mem.map(m => `<span style="width:${m}%"></span>`).join('')}</div></div>`).join('');
+
+  const roles = [
+    ['student', 20, '60k', 4, 5, 'api', 'end of semester + 14 days', 'teacher, admin'],
+    ['group / project', 40, '120k', 8, 20, 'api', 'end of semester + 14 days', 'teacher, admin'],
+    ['teacher (API key)', 120, '400k', 16, 100, 'api', 'end of semester + 30 days', 'admin'],
+    ['teacher (portal key)', '–', '–', '–', '–', 'no models', 'end of semester + 30 days', 'admin'],
+    ['Open WebUI', 1000, '3M', 96, '–', 'chat', 'never', 'admin (bootstrap)'],
+    ['course (all keys together)', 600, '1.5M', '–', '–', '–', '–', 'admin'],
+  ];
+  document.getElementById('roles-body').innerHTML = roles.map(r => `<tr>${r.map((c,i) => `<td${i>0&&i<5?' class="num"':''}>${i===5&&c!=='–'?`<code>${esc(c)}</code>`:esc(c)}</td>`).join('')}</tr>`).join('');
+
+  const tasks = [
+    ['First start', 'scripts/first-start.sh'],
+    ['Models and queues', 'scripts/llmctl status'],
+    ['New course', 'scripts/llmctl course create DNN --semester 2026Z --name "…" --teacher jan@university.example'],
+    ['Teacher keys (API + portal)', 'scripts/llmctl teacher key jan@university.example --semester 2026Z'],
+    ['Keys from a class list (CSV)', 'scripts/llmctl keys issue DNN-2026Z --roster - --out - < class.csv > keys.csv'],
+    ['Credit usage in a course', 'scripts/llmctl keys list DNN-2026Z'],
+    ['Revoke keys', 'scripts/llmctl keys revoke DNN-2026Z --alias DNN-2026Z/student/301234   (or --all)'],
+    ['Model requests', 'scripts/llmctl requests list --status new;  scripts/llmctl requests set 7 deployed --note "…"'],
+    ['A model in a slot', 'scripts/slot.sh set b google/gemma-3-27b-it -- --max-model-len=16384'],
+    ['A 70B model in a slot (GPU 6+7)', 'scripts/slot.sh set a meta-llama/Llama-3.3-70B-Instruct --gpus 6,7 --tp 2 -- --max-model-len=32768 --quantization=fp8'],
+    ['LiteLLM admin UI', 'ssh -L 4000:127.0.0.1:4000 server   →  http://localhost:4000/ui'],
+    ['Backup', 'docker compose exec -T postgres pg_dump -U litellm litellm | gzip > litellm.sql.gz'],
+  ];
+  document.getElementById('tasks-body').innerHTML = tasks.map(([t,c]) => `<tr><td>${esc(t)}</td><td><code>${esc(c)}</code></td></tr>`).join('');
+
+  const changes = [
+    ['put another model behind an alias (e.g. a newer Qwen)', '.env: CODER_MODEL, INSTRUCT_MODEL, LARGE_MODEL…', 'docker compose up -d vllm-…'],
+    ['move a model to another card', '.env: GPU_CODER, GPU_LARGE…; config/backends.toml (labels)', 'docker compose up -d'],
+    ['add an alias or a replica', 'docker-compose.yml (vllm-… service), config/litellm/config.yaml (2 entries: alias and chat/alias), config/backends.toml', 'docker compose up -d; restart litellm'],
+    ['change role limits or semesters', 'config/policy.toml', 'docker compose restart portal (applies to new keys)'],
+    ['change a model\'s credit weight', 'config/litellm/config.yaml: input/output_cost_per_token', 'docker compose restart litellm'],
+    ['per-person chat limit, max_tokens cap', '.env: CHAT_USER_RPM, GUARD_MAX_TOKENS (config/litellm/guard_rules.py)', 'docker compose up -d litellm'],
+    ['a teacher key leaked', 'llmctl teacher revoke <email> --semester … (both keys)', 'then: llmctl teacher key'],
+    ['a new key role issued in the portal', 'config/policy.toml: [roles.<name>] with issuable_by_teacher = true', 'docker compose restart portal'],
+    ['a new guard rule', 'config/litellm/guard_rules.py: a function in RULES + a test', 'docker compose restart litellm'],
+    ['domains, TLS', '.env: API_HOST, CHAT_HOST, CADDY_TLS; config/caddy/Caddyfile', 'docker compose up -d caddy'],
+    ['SSO for the chat', '.env: OPENID_PROVIDER_URL, OAUTH_CLIENT_ID…', 'see the note below'],
+    ['image versions', '.env: VLLM_IMAGE, LITELLM_IMAGE, OPENWEBUI_IMAGE', 'acceptance test before classes'],
+  ];
+  document.getElementById('changes-body').innerHTML = changes.map(r => `<tr><td>${esc(r[0])}</td><td><code>${esc(r[1])}</code></td><td>${esc(r[2])}</td></tr>`).join('');
+}
+</script>
+</body>
+</html>

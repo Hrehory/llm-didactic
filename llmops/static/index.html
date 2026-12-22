@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teacher portal – teaching LLM cluster</title>
+<style>
+  :root { --fg:#1d232a; --muted:#5b6672; --line:#d9dee3; --accent:#0b5cad; --bg:#f6f7f9; --ok:#1d7a3e; --err:#b42318; }
+  * { box-sizing: border-box; }
+  body { font: 15px/1.5 system-ui, sans-serif; color: var(--fg); background: var(--bg); margin: 0; }
+  main { max-width: 960px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 0 0 12px; }
+  p.lead { color: var(--muted); margin: 0 0 20px; }
+  section { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 16px 18px; margin-bottom: 16px; }
+  label { display: block; font-weight: 600; margin: 10px 0 4px; }
+  input, select, textarea { width: 100%; padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px; font: inherit; }
+  textarea { min-height: 90px; font-family: ui-monospace, monospace; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  button { margin-top: 12px; padding: 8px 14px; border: 0; border-radius: 6px; background: var(--accent); color: #fff; font: inherit; cursor: pointer; }
+  button.secondary { background: #e7ecf2; color: var(--fg); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  code { font-family: ui-monospace, monospace; font-size: 13px; word-break: break-all; }
+  .msg { margin-top: 10px; }
+  .msg.ok { color: var(--ok); } .msg.err { color: var(--err); }
+  .hint { color: var(--muted); font-size: 13px; }
+  .hidden { display: none; }
+  .dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:6px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Teacher portal</h1>
+  <p class="lead">API keys for class groups, model status and model requests.</p>
+
+  <section>
+    <h2>Available models</h2>
+    <table id="models"><thead><tr><th>Alias (<code>model</code> field)</th><th>Loaded model</th><th>GPU</th><th class="num">Running</th><th class="num">Waiting</th></tr></thead><tbody></tbody></table>
+  </section>
+
+  <section>
+    <h2>Log in</h2>
+    <label for="key">Your portal key</label>
+    <input id="key" type="password" autocomplete="off" placeholder="sk-...">
+    <p class="hint">The key is kept only in this browser tab (sessionStorage).</p>
+    <button id="login">Log in</button>
+    <div id="loginMsg" class="msg"></div>
+  </section>
+
+  <div id="app" class="hidden">
+    <section>
+      <h2>Issue keys</h2>
+      <div class="row">
+        <div><label for="course">Course</label><select id="course"></select></div>
+        <div><label for="role">Key type</label>
+          <select id="role"></select></div>
+      </div>
+      <label for="labels">Labels – one per line (e.g. a student ID or "L1-team3")</label>
+      <textarea id="labels" placeholder="301234&#10;301235&#10;L1-team3"></textarea>
+      <p class="hint">Limits (RPM/TPM, parallel requests, weekly credits) and the expiry date come from the institution's policy. Keys are shown only once – download the CSV.</p>
+      <button id="issue">Issue keys</button>
+      <div id="issueMsg" class="msg"></div>
+      <div id="issued" class="hidden">
+        <table><thead><tr><th>Alias</th><th>Key</th><th>Expires</th></tr></thead><tbody></tbody></table>
+        <button id="csv" class="secondary">Download CSV</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>Course keys</h2>
+      <button id="refresh" class="secondary">Refresh</button>
+      <table id="keys"><thead><tr><th></th><th>Alias</th><th>Role</th><th class="num">Credits (week)</th><th>Expires</th></tr></thead><tbody></tbody></table>
+      <button id="revoke" class="secondary">Revoke selected</button>
+      <div id="keysMsg" class="msg"></div>
+    </section>
+
+    <section>
+      <h2>Request a model</h2>
+      <label for="mModel">Model (Hugging Face id)</label>
+      <input id="mModel" placeholder="e.g. meta-llama/Llama-3.3-70B-Instruct">
+      <div class="row">
+        <div><label for="mFrom">From</label><input id="mFrom" type="date"></div>
+        <div><label for="mTo">To</label><input id="mTo" type="date"></div>
+      </div>
+      <label for="mWhy">Justification and scale (classes, number of people, type of traffic)</label>
+      <textarea id="mWhy"></textarea>
+      <button id="mSend">Send request</button>
+      <div id="mMsg" class="msg"></div>
+      <table id="reqs"><thead><tr><th>#</th><th>Model</th><th>Course</th><th>Dates</th><th>Status</th><th>Admin note</th></tr></thead><tbody></tbody></table>
+    </section>
+  </div>
+</main>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let lastIssued = [];
+const ROLE_NAMES = { student: "individual (student)", group: "group / project" };
+
+async function api(path, opts = {}) {
+  const key = sessionStorage.getItem("teacherKey");
+  const res = await fetch(path, { ...opts, headers: { "Content-Type": "application/json", ...(key ? { Authorization: "Bearer " + key } : {}), ...(opts.headers || {}) } });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body.detail ? (typeof body.detail === "string" ? body.detail : JSON.stringify(body.detail)) : res.statusText);
+  return body;
+}
+function say(el, text, ok) { el.textContent = text; el.className = "msg " + (ok ? "ok" : "err"); }
+
+async function loadModels() {
+  const rows = await api("models").catch(() => []);
+  $("#models tbody").innerHTML = rows.map((r) => `<tr>
+    <td><span class="dot" style="background:${r.up ? "var(--ok)" : "var(--err)"}"></span><code>${esc((r.aliases || []).join(", "))}</code></td>
+    <td>${esc(r.model || "unavailable")}</td><td>${esc(r.gpus)}</td>
+    <td class="num">${r.running ?? "–"}</td><td class="num">${r.waiting ?? "–"}</td></tr>`).join("");
+}
+
+async function login() {
+  sessionStorage.setItem("teacherKey", $("#key").value.trim());
+  try {
+    const me = await api("me");
+    say($("#loginMsg"), `Logged in: ${me.email}. Courses: ${me.courses.length}`, true);
+    $("#role").innerHTML = me.issuable_roles.map((r) => `<option value="${esc(r)}">${esc(ROLE_NAMES[r] || r)}</option>`).join("");
+    $("#course").innerHTML = me.courses.map((c) => `<option value="${esc(c.id)}">${esc(c.id)} ${esc(c.name)}</option>`).join("");
+    $("#app").classList.remove("hidden");
+    await Promise.all([loadKeys(), loadRequests()]);
+  } catch (e) { say($("#loginMsg"), e.message, false); $("#app").classList.add("hidden"); }
+}
+
+async function loadKeys() {
+  const course = $("#course").value; if (!course) return;
+  const rows = await api(`courses/${encodeURIComponent(course)}/keys`).catch((e) => { say($("#keysMsg"), e.message, false); return []; });
+  $("#keys tbody").innerHTML = rows.map((k) => `<tr><td><input type="checkbox" value="${esc(k.alias)}"></td>
+    <td><code>${esc(k.alias)}</code></td><td>${esc(k.role)}</td>
+    <td class="num">${esc(k.credits_used_this_week)} / ${esc(k.weekly_credits ?? "∞")}</td><td>${esc((k.expires || "").slice(0, 10))}</td></tr>`).join("");
+}
+
+async function issue() {
+  const labels = $("#labels").value.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+  const course = $("#course").value;
+  try {
+    lastIssued = await api(`courses/${encodeURIComponent(course)}/keys`, { method: "POST", body: JSON.stringify({ role: $("#role").value, labels }) });
+    $("#issued tbody").innerHTML = lastIssued.map((k) => `<tr><td><code>${esc(k.alias)}</code></td><td><code>${esc(k.key)}</code></td><td>${esc((k.expires || "").slice(0, 10))}</td></tr>`).join("");
+    $("#issued").classList.remove("hidden");
+    say($("#issueMsg"), `Issued ${lastIssued.length} keys.`, true);
+    loadKeys();
+  } catch (e) { say($("#issueMsg"), e.message, false); }
+}
+
+function downloadCsv() {
+  const lines = ["alias,key,expires", ...lastIssued.map((k) => [k.alias, k.key, k.expires || ""].join(","))];
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([lines.join("\n") + "\n"], { type: "text/csv" }));
+  a.download = `keys-${$("#course").value}.csv`; a.click();
+}
+
+async function revoke() {
+  const aliases = [...document.querySelectorAll("#keys input:checked")].map((c) => c.value);
+  if (!aliases.length || !confirm(`Revoke ${aliases.length} keys? This cannot be undone.`)) return;
+  try {
+    await api(`courses/${encodeURIComponent($("#course").value)}/keys/revoke`, { method: "POST", body: JSON.stringify({ aliases }) });
+    say($("#keysMsg"), `Revoked ${aliases.length}.`, true); loadKeys();
+  } catch (e) { say($("#keysMsg"), e.message, false); }
+}
+
+async function loadRequests() {
+  const rows = await api("model-requests").catch(() => []);
+  $("#reqs tbody").innerHTML = rows.map((r) => `<tr><td>${r.id}</td><td><code>${esc(r.model)}</code></td><td>${esc(r.course)}</td>
+    <td>${esc(r.date_from)} – ${esc(r.date_to)}</td><td>${esc(r.status)}</td><td>${esc(r.admin_note)}</td></tr>`).join("");
+}
+
+async function sendRequest() {
+  try {
+    const r = await api("model-requests", { method: "POST", body: JSON.stringify({
+      course: $("#course").value, model: $("#mModel").value.trim(), date_from: $("#mFrom").value, date_to: $("#mTo").value, justification: $("#mWhy").value.trim() }) });
+    say($("#mMsg"), `Request #${r.id} received.`, true); loadRequests();
+  } catch (e) { say($("#mMsg"), e.message, false); }
+}
+
+$("#login").onclick = login; $("#issue").onclick = issue; $("#csv").onclick = downloadCsv;
+$("#refresh").onclick = loadKeys; $("#course").onchange = loadKeys; $("#revoke").onclick = revoke; $("#mSend").onclick = sendRequest;
+if (sessionStorage.getItem("teacherKey")) { $("#key").value = sessionStorage.getItem("teacherKey"); login(); }
+loadModels(); setInterval(loadModels, 15000);
+</script>
+</body>
+</html>
